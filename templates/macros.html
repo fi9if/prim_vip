@@ -1,0 +1,68 @@
+{% macro admin_sidebar(active='') %}
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <span style="font-size:1.5rem">🚗</span>
+    <div>
+      <div class="sidebar-brand-text">Prime Wash VIP</div>
+      <div class="sidebar-brand-sub">لوحة الإدارة</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="sidebar-section">الرئيسية</div>
+    <a href="{{ url_for('admin_dashboard') }}" class="sidebar-link {{ 'active' if active == 'dashboard' }}">
+      <span class="icon">📊</span> لوحة التحكم
+    </a>
+
+    <div class="sidebar-section">العمليات</div>
+    <a href="{{ url_for('admin_customers') }}" class="sidebar-link {{ 'active' if active == 'customers' }}">
+      <span class="icon">👥</span> العملاء
+    </a>
+    <a href="{{ url_for('scan_qr') }}" class="sidebar-link {{ 'active' if active == 'scan' }}">
+      <span class="icon">📷</span> مسح QR
+    </a>
+    <a href="{{ url_for('admin_services') }}" class="sidebar-link {{ 'active' if active == 'services' }}">
+      <span class="icon">✦</span> الخدمات
+    </a>
+
+    <div class="sidebar-section">المتجر</div>
+    <a href="{{ url_for('admin_shop') }}" class="sidebar-link {{ 'active' if active == 'shop' }}">
+      <span class="icon">🛒</span> المتجر
+    </a>
+    <a href="{{ url_for('admin_shop_orders') }}" class="sidebar-link {{ 'active' if active == 'shop_orders' }}">
+      <span class="icon">📦</span> طلبات المتجر
+    </a>
+    <a href="{{ url_for('admin_discount_codes') }}" class="sidebar-link {{ 'active' if active == 'discount_codes' }}">
+      <span class="icon">🎟️</span> أكواد الخصم
+    </a>
+
+    <div class="sidebar-section">الموارد البشرية</div>
+    <a href="{{ url_for('workers_page') }}" class="sidebar-link {{ 'active' if active == 'workers' }}">
+      <span class="icon">👷</span> إدارة العمال
+    </a>
+
+    <div class="sidebar-section">المالية</div>
+    <a href="{{ url_for('finance_dashboard') }}" class="sidebar-link {{ 'active' if active == 'finance' }}">
+      <span class="icon">💰</span> لوحة المالية
+    </a>
+
+    <div class="sidebar-section">الإدارة</div>
+    <a href="{{ url_for('admin_testimonials') }}" class="sidebar-link {{ 'active' if active == 'testimonials' }}">
+      <span class="icon">⭐</span> التقييمات
+    </a>
+    <a href="{{ url_for('admin_settings') }}" class="sidebar-link {{ 'active' if active == 'settings' }}">
+      <span class="icon">⚙️</span> الإعدادات
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <a href="{{ url_for('index') }}" class="sidebar-link" style="border-right:none; padding-right:0">
+      <span class="icon">🌐</span> عرض الموقع
+    </a>
+    <a href="{{ url_for('admin_logout') }}" class="sidebar-link" style="border-right:none; padding-right:0; color: var(--danger);">
+      <span class="icon">🚪</span> تسجيل الخروج
+    </a>
+  </div>
+</aside>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+{% endmacro %}

@@ -1,0 +1,130 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="{{ site_settings.theme or 'dark' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>إدارة العملاء — Prime Wash VIP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+{% from 'macros.html' import admin_sidebar %}
+<div class="admin-layout">
+  {{ admin_sidebar('customers') }}
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div style="display:flex; align-items:center; gap:0.8rem;">
+        <button class="sidebar-toggle" id="sidebar-toggle">☰</button>
+        <h1>إدارة <span>العملاء</span></h1>
+      </div>
+      <span class="badge badge-gold">{{ customers | length }} عميل</span>
+    </div>
+
+    {% if wash_error %}
+    <div class="alert alert-warning" data-auto-dismiss="6000">{{ wash_error }}</div>
+    {% endif %}
+
+    <!-- SEARCH & FILTER -->
+    <form method="GET" action="{{ url_for('admin_customers') }}" class="search-bar">
+      <div class="search-input-wrap">
+        <input type="text" name="q" class="form-control" placeholder="بحث بالاسم / الجوال / اللوحة..." value="{{ q }}">
+        <span class="search-icon">🔍</span>
+      </div>
+      <div class="filter-btns">
+        <button type="submit" name="filter" value="all" class="filter-btn {{ 'active' if filter_type == 'all' }}">الكل</button>
+        <button type="submit" name="filter" value="active" class="filter-btn {{ 'active' if filter_type == 'active' }}">نشط</button>
+        <button type="submit" name="filter" value="near_free" class="filter-btn {{ 'active' if filter_type == 'near_free' }}">قريب من المجانية</button>
+        <button type="submit" name="filter" value="free_ready" class="filter-btn {{ 'active' if filter_type == 'free_ready' }}">يستحق مجانية</button>
+      </div>
+    </form>
+
+    <!-- TABLE -->
+    {% if customers %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>العميل</th>
+            <th>الجوال</th>
+            <th>السيارة</th>
+            <th>الغسلات</th>
+            <th>التقدم</th>
+            <th>النوع</th>
+            <th>الحالة</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in customers %}
+          <tr>
+            <td>
+              <div style="display:flex; align-items:center; gap:0.6rem;">
+                <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold-dark));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;color:#0A0A0F;flex-shrink:0;">{{ c.name[0] }}</div>
+                <div>
+                  <a href="{{ url_for('admin_customer_detail', cid=c.id) }}" style="font-weight:700; color: var(--text);">{{ c.name }}</a>
+                  <div style="font-size:0.72rem; color:var(--text3)">{{ c.created_at.strftime('%Y-%m-%d') }}</div>
+                </div>
+              </div>
+            </td>
+            <td style="font-family:monospace; font-size:0.85rem; direction:ltr; text-align:right">{{ c.phone }}</td>
+            <td style="font-size:0.85rem">
+              {{ c.car_model or '—' }}
+              {% if c.car_plate %}<br><span style="color:var(--text3); font-size:0.75rem">{{ c.car_plate }}</span>{% endif %}
+            </td>
+            <td style="text-align:center; font-weight:700; color:var(--gold)">{{ c.total_washes }}</td>
+            <td>
+              <div style="min-width:80px">
+                <div style="height:6px; background:var(--bg4); border-radius:3px; overflow:hidden; margin-bottom:3px;">
+                  <div style="height:100%; width:{{ [c.wash_count % 4 * 25, 100] | min }}%; background:linear-gradient(90deg,var(--gold-dark),var(--gold)); border-radius:3px;"></div>
+                </div>
+                <div style="font-size:0.72rem; color:var(--text3); text-align:center">{{ c.wash_count % 4 }}/4</div>
+              </div>
+            </td>
+            <td><span class="badge" style="background: rgba(26,155,215,0.1); color:{{ c.type_color }}; border:1px solid {{ c.type_color }}40">{{ c.type_label }}</span></td>
+            <td>
+              {% if not c.active %}
+              <span class="badge badge-danger">موقوف</span>
+              {% elif c.is_free_wash %}
+              <span class="badge badge-gold">🎁 مجاني</span>
+              {% else %}
+              <span class="badge badge-success">نشط</span>
+              {% endif %}
+            </td>
+            <td>
+              <div style="display:flex; gap:0.3rem; flex-wrap:wrap;">
+                <a href="{{ url_for('admin_customer_detail', cid=c.id) }}" class="btn btn-secondary btn-sm">تفاصيل</a>
+                <!-- QUICK WASH -->
+                <form method="POST" action="{{ url_for('manual_wash', cid=c.id) }}" style="display:inline" onsubmit="return confirm('تسجيل غسلة لـ {{ c.name }}؟')">
+                  <button type="submit" class="btn btn-accent btn-sm">+غسلة</button>
+                </form>
+                <!-- WA -->
+                <a href="{{ url_for('whatsapp_customer', cid=c.id) }}" target="_blank" class="btn btn-sm" style="background: #25D366; color: white;">📲</a>
+                <!-- TOGGLE -->
+                <form method="POST" action="{{ url_for('toggle_customer', cid=c.id) }}" style="display:inline">
+                  <button type="submit" class="btn btn-secondary btn-sm" title="{{ 'تفعيل' if not c.active else 'إيقاف' }}">{{ '✅' if not c.active else '⏸' }}</button>
+                </form>
+                <!-- DELETE -->
+                <form method="POST" action="{{ url_for('delete_customer', cid=c.id) }}" style="display:inline" onsubmit="return confirm('حذف {{ c.name }} نهائياً؟')">
+                  <button type="submit" class="btn btn-danger btn-sm">🗑</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state card">
+      <div class="empty-state-icon">👥</div>
+      <p class="empty-state-text">لا يوجد عملاء بهذه المعايير</p>
+    </div>
+    {% endif %}
+
+  </main>
+</div>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

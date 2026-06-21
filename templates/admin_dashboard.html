@@ -1,0 +1,146 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="{{ site_settings.theme or 'dark' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة التحكم — Prime Wash VIP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+{% from 'macros.html' import admin_sidebar %}
+<div class="admin-layout">
+  {{ admin_sidebar('dashboard') }}
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div style="display:flex; align-items:center; gap:0.8rem;">
+        <button class="sidebar-toggle" id="sidebar-toggle">☰</button>
+        <h1>لوحة <span>التحكم</span></h1>
+      </div>
+      <div style="display:flex; gap:0.7rem; align-items:center;">
+        <span style="color: var(--text3); font-size: 0.8rem;">{{ now.strftime('%Y-%m-%d') if now else '' }}</span>
+        <a href="{{ url_for('scan_qr') }}" class="btn btn-gold btn-sm">📷 مسح QR</a>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-gold">👥</div>
+        <div>
+          <div class="stat-value">{{ total_customers }}</div>
+          <div class="stat-label">إجمالي العملاء</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-accent">🚗</div>
+        <div>
+          <div class="stat-value">{{ total_washes }}</div>
+          <div class="stat-label">إجمالي الغسلات</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-success">🎁</div>
+        <div>
+          <div class="stat-value">{{ free_washes }}</div>
+          <div class="stat-label">غسلات مجانية</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-warning">🌟</div>
+        <div>
+          <div class="stat-value">{{ new_today }}</div>
+          <div class="stat-label">عملاء اليوم</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHART + RECENT -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+      <div class="card">
+        <div class="card-header">
+          <h3 style="font-size: 1rem;">📈 الغسلات الشهرية</h3>
+        </div>
+        <canvas id="monthly-chart" height="200"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+          <h3 style="font-size: 1rem;">🕐 آخر العملاء المسجلين</h3>
+          <a href="{{ url_for('admin_customers') }}" class="btn btn-secondary btn-sm">عرض الكل</a>
+        </div>
+        {% if recent %}
+        <div style="display: flex; flex-direction: column; gap: 0.7rem;">
+          {% for c in recent %}
+          <div style="display: flex; align-items: center; gap: 0.8rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border2);">
+            <div class="account-avatar" style="width:36px;height:36px;font-size:0.9rem;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold-dark));display:flex;align-items:center;justify-content:center;font-weight:700;color:#0A0A0F;flex-shrink:0;">{{ c.name[0] }}</div>
+            <div style="flex:1; min-width:0">
+              <a href="{{ url_for('admin_customer_detail', cid=c.id) }}" style="font-weight:700; font-size:0.9rem; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color: var(--text)">{{ c.name }}</a>
+              <div style="font-size:0.75rem; color:var(--text3)">{{ c.phone }}</div>
+            </div>
+            <div style="text-align:center; flex-shrink:0">
+              <div style="font-size:0.8rem; color:var(--gold); font-weight:700">{{ c.wash_count }}</div>
+              <div style="font-size:0.65rem; color:var(--text3)">غسلة</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state"><div class="empty-state-icon">👥</div><p>لا يوجد عملاء بعد</p></div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- QUICK LINKS -->
+    <div class="card">
+      <div class="card-header"><h3 style="font-size:1rem">⚡ روابط سريعة</h3></div>
+      <div style="display:flex; gap:0.7rem; flex-wrap: wrap;">
+        <a href="{{ url_for('admin_customers') }}" class="btn btn-secondary">👥 إدارة العملاء</a>
+        <a href="{{ url_for('admin_services') }}" class="btn btn-secondary">✦ الخدمات</a>
+        <a href="{{ url_for('workers_page') }}" class="btn btn-secondary">👷 العمال</a>
+        <a href="{{ url_for('finance_dashboard') }}" class="btn btn-secondary">💰 المالية</a>
+        <a href="{{ url_for('admin_shop') }}" class="btn btn-secondary">🛒 المتجر</a>
+        <a href="{{ url_for('scan_qr') }}" class="btn btn-gold">📷 مسح QR</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+const monthly = {{ monthly | safe }};
+const labels = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const counts = Array(12).fill(0);
+monthly.forEach(m => { counts[parseInt(m.month) - 1] = m.count; });
+
+new Chart(document.getElementById('monthly-chart'), {
+  type: 'bar',
+  data: {
+    labels: labels,
+    datasets: [{
+      label: 'عدد الغسلات',
+      data: counts,
+      backgroundColor: 'rgba(26,155,215,0.25)',
+      borderColor: 'rgba(26,155,215,0.8)',
+      borderWidth: 2,
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+    },
+    scales: {
+      x: { ticks: { color: '#888', font: { family: 'Tajawal', size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+      y: { ticks: { color: '#888', font: { family: 'Tajawal' } }, grid: { color: 'rgba(255,255,255,0.05)' }, beginAtZero: true },
+    }
+  }
+});
+</script>
+</body>
+</html>

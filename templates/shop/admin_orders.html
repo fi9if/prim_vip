@@ -1,0 +1,121 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="{{ site_settings.theme or 'dark' }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الطلبات — Prime Wash VIP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#1A9BD7;--gold-l:#4FC3E8;--dark:#020D14;--dark2:#060F18;--dark3:#0A1825;--border:rgba(26,155,215,0.18);--text:#e8e8e8;--muted:#888;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Tajawal',sans-serif;background:var(--dark);color:var(--text);min-height:100vh;direction:rtl;}
+.topbar{position:sticky;top:0;z-index:50;background:rgba(10,10,10,.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.topbar .brand{font-size:18px;font-weight:800;color:var(--gold);flex:1;}
+.topbar a{color:var(--gold);text-decoration:none;font-size:13px;}
+.content{max-width:1100px;margin:0 auto;padding:24px 20px 80px;}
+.filter-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px;}
+.ft{display:inline-flex;align-items:center;gap:5px;padding:7px 16px;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:transparent;font-family:'Tajawal',sans-serif;font-size:13px;color:var(--muted);cursor:pointer;text-decoration:none;transition:all .15s;}
+.ft:hover{border-color:rgba(26,155,215,0.4);color:var(--gold);}
+.ft.active{background:var(--gold);border-color:var(--gold);color:#000;font-weight:700;}
+table{width:100%;border-collapse:collapse;}
+th{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.08);text-align:right;}
+td{padding:11px 12px;border-bottom:1px solid rgba(255,255,255,.05);font-size:14px;vertical-align:middle;}
+tr:hover td{background:rgba(255,255,255,.02);}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:600;}
+.uf{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+select.sm{background:var(--dark3);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:5px 10px;font-family:'Tajawal',sans-serif;font-size:12px;color:var(--text);outline:none;}
+.btn{display:inline-flex;align-items:center;gap:4px;padding:5px 13px;border-radius:7px;font-family:'Tajawal',sans-serif;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .15s;text-decoration:none;}
+.btn-gold{background:var(--gold);color:#fff;}.btn-gold:hover{background:var(--gold-l);}
+.btn-wa{background:rgba(37,211,102,.12);border:1px solid rgba(37,211,102,.3);color:#25D166;}.btn-wa:hover{background:rgba(37,211,102,.22);}
+.btn-link{background:none;border:none;color:var(--gold);cursor:pointer;font-family:'Tajawal',sans-serif;font-size:12px;text-decoration:underline;}
+.empty{text-align:center;padding:60px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span class="brand">📋 الطلبات</span>
+  <a href="/admin/shop">← إدارة المتجر</a>
+  <a href="/admin">لوحة التحكم</a>
+</div>
+<div class="content">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px">
+    <div>
+      <h1 style="font-size:20px;font-weight:800;margin-bottom:4px">طلبات المتجر</h1>
+      <div style="font-size:13px;color:var(--muted)">{{ orders|length }} طلب</div>
+    </div>
+  </div>
+  <div class="filter-tabs">
+    <a href="/admin/shop/orders" class="ft {{ 'active' if status_filter=='all' }}">الكل</a>
+    <a href="/admin/shop/orders?status=pending"   class="ft {{ 'active' if status_filter=='pending' }}">⏳ معلّق</a>
+    <a href="/admin/shop/orders?status=confirmed" class="ft {{ 'active' if status_filter=='confirmed' }}">✅ مؤكد</a>
+    <a href="/admin/shop/orders?status=ready"     class="ft {{ 'active' if status_filter=='ready' }}">🎉 جاهز</a>
+    <a href="/admin/shop/orders?status=completed" class="ft {{ 'active' if status_filter=='completed' }}">🏁 مكتمل</a>
+    <a href="/admin/shop/orders?status=cancelled" class="ft {{ 'active' if status_filter=='cancelled' }}">❌ ملغي</a>
+  </div>
+
+  {% if orders %}
+  {% set slbl = {'pending':'قيد المراجعة','confirmed':'تم التأكيد','ready':'جاهز للاستلام','completed':'مكتمل','cancelled':'ملغي'} %}
+  {% set scol = {'pending':'#F59E0B','confirmed':'#3B82F6','ready':'#10B981','completed':'#6B7280','cancelled':'#EF4444'} %}
+  {% set trans = {'pending':['confirmed','cancelled'],'confirmed':['ready','cancelled'],'ready':['completed']} %}
+  {% set tnm = {'confirmed':'✅ تأكيد','ready':'🎉 جاهز للاستلام','completed':'🏁 مكتمل','cancelled':'❌ إلغاء'} %}
+  <div style="overflow-x:auto">
+  <table>
+    <thead><tr>
+      <th>رقم الطلب</th><th>العميل</th><th>المنتجات</th><th>الإجمالي</th><th>الحالة</th><th>تحديث</th><th>التاريخ</th>
+    </tr></thead>
+    <tbody>
+    {% for o in orders %}
+    {% set c = scol.get(o.status,'#888') %}
+    <tr>
+      <td>
+        <div style="font-weight:700;color:var(--gold)">{{ o.order_number }}</div>
+        <a href="/admin/shop/order/{{ o.id }}" style="font-size:12px;color:var(--muted);text-decoration:underline">تفاصيل</a>
+      </td>
+      <td>
+        <div style="font-weight:600">{{ o.customer_name }}</div>
+        <div style="font-size:12px;color:var(--muted)" dir="ltr">{{ o.customer_phone }}</div>
+      </td>
+      <td style="font-size:13px">
+        {% for item in o.items[:2] %}
+        <div>{{ item.name_ar }} <span style="color:var(--muted)">×{{ item.quantity }}</span></div>
+        {% endfor %}
+        {% if o.items|length > 2 %}<div style="color:var(--muted);font-size:11px">+{{ o.items|length-2 }} أخرى</div>{% endif %}
+      </td>
+      <td><strong style="color:var(--gold)">{{ "%.2f"|format(o.total_amount) }} ر.س</strong></td>
+      <td><span class="pill" style="color:{{ c }};background:{{ c }}22">{{ o.status_icon }} {{ o.status_label }}</span></td>
+      <td>
+        {% if o.status in trans and trans[o.status] %}
+        <form action="/admin/shop/order/{{ o.id }}/update?status={{ status_filter }}" method="POST">
+          <div class="uf">
+            <select name="status" class="sm">
+              {% for s in trans[o.status] %}
+              <option value="{{ s }}">{{ tnm.get(s,s) }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-gold">تحديث</button>
+            {% if shop.whatsapp_notify %}
+            <button type="submit" name="send_wa" value="1" class="btn btn-wa">📱</button>
+            {% endif %}
+          </div>
+        </form>
+        {% else %}—{% endif %}
+      </td>
+      <td>
+        <div style="font-size:13px">{{ o.created_at.strftime('%H:%M') }}</div>
+        <div style="font-size:11px;color:var(--muted)">{{ o.created_at.strftime('%d/%m/%Y') }}</div>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <div style="font-size:48px;margin-bottom:12px">📋</div>
+    <p>لا توجد طلبات {{ 'في هذه الحالة' if status_filter != 'all' else '' }}</p>
+  </div>
+  {% endif %}
+</div>
+</body>
+</html>

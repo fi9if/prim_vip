@@ -1,0 +1,254 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="{{ site_settings.theme or 'dark' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الإعدادات — Prime Wash VIP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+{% from 'macros.html' import admin_sidebar %}
+<div class="admin-layout">
+  {{ admin_sidebar('settings') }}
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div style="display:flex; align-items:center; gap:0.8rem;">
+        <button class="sidebar-toggle" id="sidebar-toggle">☰</button>
+        <h1>⚙️ <span>الإعدادات</span></h1>
+      </div>
+    </div>
+
+    {% if cred_error %}
+    <div class="alert alert-danger" data-auto-dismiss="5000">❌ {{ cred_error }}</div>
+    {% endif %}
+    {% if cred_success %}
+    <div class="alert alert-success" data-auto-dismiss="5000">✅ {{ cred_success }}</div>
+    {% endif %}
+
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1.5rem;">
+
+      <!-- SITE SETTINGS -->
+      <div class="card" style="grid-column: 1/-1">
+        <div class="card-header"><h3 style="font-size:1rem">🌐 إعدادات الموقع</h3></div>
+        <form method="POST" action="{{ url_for('update_settings') }}" enctype="multipart/form-data">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.8rem;">
+            <div class="form-group">
+              <label class="form-label">الشعار (Logo)</label>
+              <input type="file" name="logo" class="form-control" accept=".png,.jpg,.jpeg,.svg,.webp">
+              {% if settings.logo_path %}
+              <div style="margin-top:0.5rem; font-size:0.8rem; color:var(--text3)">الحالي: {{ settings.logo_path }}</div>
+              {% endif %}
+            </div>
+            <div class="form-group">
+              <label class="form-label">نص فوق العنوان الرئيسي</label>
+              <input type="text" name="hero_eyebrow" class="form-control" value="{{ settings.hero_eyebrow }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">العنوان الرئيسي</label>
+              <input type="text" name="hero_title" class="form-control" value="{{ settings.hero_title }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">الكلمة المميزة (ذهبي)</label>
+              <input type="text" name="hero_title_em" class="form-control" value="{{ settings.hero_title_em }}">
+            </div>
+            <div class="form-group" style="grid-column:1/-1">
+              <label class="form-label">النص التوضيحي</label>
+              <textarea name="hero_sub" class="form-control" rows="2">{{ settings.hero_sub }}</textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">📞 رقم الهاتف</label>
+              <input type="text" name="phone_number" class="form-control" value="{{ settings.phone_number }}" dir="ltr" style="text-align:right">
+            </div>
+            <div class="form-group">
+              <label class="form-label">📲 رقم واتساب</label>
+              <input type="text" name="whatsapp_number" class="form-control" value="{{ settings.whatsapp_number }}" dir="ltr" style="text-align:right">
+            </div>
+            <div class="form-group">
+              <label class="form-label">📍 رابط الخريطة</label>
+              <input type="text" name="maps_url" class="form-control" value="{{ settings.maps_url }}" dir="ltr">
+            </div>
+            <div class="form-group">
+              <label class="form-label">🏢 العنوان</label>
+              <input type="text" name="address" class="form-control" value="{{ settings.address }}">
+            </div>
+            <div class="form-group" style="grid-column:1/-1">
+              <label class="form-label">🕐 ساعات العمل</label>
+              <input type="text" name="working_hours" class="form-control" value="{{ settings.working_hours }}">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-gold">💾 حفظ إعدادات الموقع</button>
+        </form>
+      </div>
+
+    </div>
+
+    <!-- THEME SELECTOR -->
+    <div class="card" style="margin-bottom:1.5rem;">
+      <div class="card-header"><h3 style="font-size:1rem">🎨 مظهر الموقع</h3></div>
+      <p style="font-size:0.85rem; color:var(--text2); margin-bottom:1rem;">اختر المظهر الذي يظهر لجميع الزوار</p>
+      <form method="POST" action="{{ url_for('update_theme') }}" style="display:flex; gap:1rem; flex-wrap:wrap; align-items:center;">
+        <label style="display:flex; align-items:center; gap:0.7rem; cursor:pointer; padding:0.8rem 1.2rem; border-radius:var(--radius-sm); border:2px solid {{ 'var(--gold)' if not settings.theme or settings.theme == 'dark' else 'var(--border2)' }}; background:var(--bg3);">
+          <input type="radio" name="theme" value="dark" {{ 'checked' if not settings.theme or settings.theme == 'dark' }} style="accent-color:var(--gold)">
+          <span style="font-size:1.2rem">🌙</span>
+          <div>
+            <div style="font-weight:700">داكن</div>
+            <div style="font-size:0.72rem; color:var(--text3)">خلفية زرقاء داكنة</div>
+          </div>
+        </label>
+        <label style="display:flex; align-items:center; gap:0.7rem; cursor:pointer; padding:0.8rem 1.2rem; border-radius:var(--radius-sm); border:2px solid {{ 'var(--gold)' if settings.theme == 'light' else 'var(--border2)' }}; background:var(--bg3);">
+          <input type="radio" name="theme" value="light" {{ 'checked' if settings.theme == 'light' }} style="accent-color:var(--gold)">
+          <span style="font-size:1.2rem">☀️</span>
+          <div>
+            <div style="font-weight:700">فاتح</div>
+            <div style="font-size:0.72rem; color:var(--text3)">خلفية زرقاء فاتحة</div>
+          </div>
+        </label>
+        <button type="submit" class="btn btn-gold">💾 تطبيق المظهر</button>
+      </form>
+    </div>
+
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1.5rem;">
+      <!-- CREDENTIALS -->
+      <div class="card">
+        <div class="card-header"><h3 style="font-size:1rem">🔐 بيانات الدخول</h3></div>
+        <form method="POST" action="{{ url_for('update_credentials') }}">
+          <div class="form-group">
+            <label class="form-label">اسم المستخدم الحالي</label>
+            <input type="text" class="form-control" value="{{ admin.username }}" disabled style="opacity:0.6">
+          </div>
+          <div class="form-group">
+            <label class="form-label">كلمة المرور الحالية *</label>
+            <input type="password" name="current_password" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">اسم المستخدم الجديد</label>
+            <input type="text" name="new_username" class="form-control" placeholder="اتركه فارغاً للإبقاء على الحالي" dir="ltr" style="text-align:right">
+          </div>
+          <div class="form-group">
+            <label class="form-label">كلمة المرور الجديدة</label>
+            <input type="password" name="new_password" class="form-control" placeholder="اتركها فارغة للإبقاء على الحالية">
+          </div>
+          <div class="form-group">
+            <label class="form-label">تأكيد كلمة المرور</label>
+            <input type="password" name="confirm_password" class="form-control" placeholder="أعد كتابة كلمة المرور الجديدة">
+          </div>
+          <button type="submit" class="btn btn-accent">🔑 تحديث بيانات الدخول</button>
+        </form>
+      </div>
+
+      <!-- WHATSAPP BULK -->
+      <div class="card">
+        <div class="card-header"><h3 style="font-size:1rem">📲 إرسال واتساب جماعي</h3></div>
+        <p style="font-size:0.85rem; color:var(--text2); margin-bottom:1rem;">إرسال رسائل تذكير لعملائك</p>
+        <div style="display:flex; flex-direction:column; gap:0.7rem;">
+          <button class="btn btn-gold" onclick="bulkWhatsapp('all')">📲 إرسال لجميع العملاء</button>
+          <button class="btn btn-outline" onclick="bulkWhatsapp('near_free')">⭐ للقريبين من المجانية (3/4)</button>
+        </div>
+        <div id="wa-result" style="margin-top:1rem; display:none">
+          <div class="alert alert-info" id="wa-msg"></div>
+          <div id="wa-links" style="display:flex; flex-direction:column; gap:0.4rem; max-height:300px; overflow-y:auto;"></div>
+        </div>
+      </div>
+
+    <!-- ═══════════════════════════════════════════════
+         خطر — إعادة تعيين الموقع
+         ═══════════════════════════════════════════════ -->
+    <div class="card" style="margin-top:1.5rem; border-color:rgba(231,76,60,0.4); background:rgba(231,76,60,0.04);">
+      <div class="card-header" style="border-color:rgba(231,76,60,0.2);">
+        <h3 style="font-size:1rem; color:var(--danger)">⚠️ منطقة الخطر — إعادة التعيين</h3>
+      </div>
+      {% if request.args.get('reset_error') %}
+      <div class="alert alert-danger">❌ كلمة التأكيد خاطئة. اكتب RESET بالأحرف الكبيرة.</div>
+      {% endif %}
+      <p style="font-size:0.88rem; color:var(--text2); margin-bottom:1.2rem; line-height:1.8;">
+        يحذف هذا الزر <strong>جميع البيانات التجريبية</strong> ويُسلّم الموقع فارغاً للعميل:
+      </p>
+      <ul style="font-size:0.85rem; color:var(--text2); margin-bottom:1.4rem; padding-right:1.2rem; line-height:2;">
+        <li>👥 جميع العملاء وبطاقات QR</li>
+        <li>🚗 سجلات الغسيل والفواتير</li>
+        <li>💰 السجلات المالية (إيرادات، مصروفات، دائنون)</li>
+        <li>🛒 طلبات المتجر</li>
+        <li>⭐ تقييمات العملاء</li>
+      </ul>
+      <p style="font-size:0.82rem; color:var(--text3); margin-bottom:1rem;">
+        ✅ يبقى: حساب الأدمن، الإعدادات، الخدمات، منتجات المتجر، كودات الخصم.
+      </p>
+      <button type="button" class="btn btn-danger" onclick="document.getElementById('modal-reset').classList.add('open')">
+        🗑️ إعادة تعيين الموقع للتسليم
+      </button>
+    </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- RESET MODAL -->
+<div class="modal-overlay" id="modal-reset">
+  <div class="modal" style="max-width:440px; border-color:rgba(231,76,60,0.4);">
+    <div class="modal-header" style="border-color:rgba(231,76,60,0.2);">
+      <span class="modal-title" style="color:var(--danger)">⚠️ تأكيد إعادة التعيين</span>
+      <button class="modal-close" onclick="document.getElementById('modal-reset').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:rgba(231,76,60,0.1); border:1px solid rgba(231,76,60,0.3); border-radius:8px; padding:1rem; margin-bottom:1.2rem; font-size:0.88rem; line-height:1.8; color:var(--danger);">
+        ⚠️ هذا الإجراء <strong>لا يمكن التراجع عنه</strong>.<br>
+        سيتم حذف جميع العملاء والفواتير والبيانات التجريبية نهائياً.
+      </div>
+      <form method="POST" action="{{ url_for('admin_reset') }}" id="reset-form">
+        <div class="form-group">
+          <label class="form-label">اكتب <strong style="color:var(--danger); letter-spacing:0.1em">RESET</strong> للتأكيد</label>
+          <input type="text" name="confirm" id="reset-confirm" class="form-control"
+                 placeholder="RESET" dir="ltr"
+                 style="text-align:center; font-size:1.1rem; font-weight:700; letter-spacing:0.15em; border-color:rgba(231,76,60,0.4);"
+                 oninput="document.getElementById('reset-submit').disabled = this.value.trim().toUpperCase() !== 'RESET'">
+        </div>
+        <button type="submit" id="reset-submit" class="btn btn-danger w-100" disabled
+                style="font-size:1rem; padding:0.85rem;">
+          🗑️ نعم، احذف كل البيانات التجريبية
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+async function bulkWhatsapp(filter) {
+  const btn = event.currentTarget;
+  btn.disabled = true;
+  btn.textContent = 'جاري الجلب...';
+  try {
+    const res = await fetch('/admin/whatsapp/bulk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'filter=' + filter
+    });
+    const data = await res.json();
+    document.getElementById('wa-msg').textContent = `تم العثور على ${data.count} عميل`;
+    const links = document.getElementById('wa-links');
+    links.innerHTML = '';
+    data.customers.forEach(c => {
+      const msg = `مرحباً ${c.name}! 👋 شكراً لزيارتك Prime Wash VIP 🚗✨ لديك ${c.washes % 4}/4 غسلات. نراك قريباً 💫`;
+      const a = document.createElement('a');
+      a.href = `https://wa.me/${c.phone}?text=${encodeURIComponent(msg)}`;
+      a.target = '_blank';
+      a.className = 'btn btn-sm';
+      a.style.background = '#25D366';
+      a.style.color = '#fff';
+      a.textContent = `📲 ${c.name}`;
+      links.appendChild(a);
+    });
+    document.getElementById('wa-result').style.display = 'block';
+  } catch(e) {
+    PW.showToast('خطأ في الجلب', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = filter === 'all' ? '📲 إرسال لجميع العملاء' : '⭐ للقريبين من المجانية';
+  }
+}
+</script>
+</body>
+</html>

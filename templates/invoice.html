@@ -1,0 +1,105 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>فاتورة {{ log.invoice_number }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    body { background: #e8e3d8; padding: 1.5rem; }
+    @media print {
+      body { background: white; padding: 0; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="no-print" style="text-align:center; margin-bottom: 1rem;">
+  <button onclick="window.print()" class="btn btn-gold">🖨️ طباعة الفاتورة</button>
+  <a href="{{ url_for('admin_customer_detail', cid=customer.id) }}" class="btn btn-secondary" style="margin-right:0.7rem">← رجوع</a>
+</div>
+
+<div class="invoice-wrap">
+  <div class="invoice-header">
+    <div class="invoice-title">🚗 Prime Wash VIP</div>
+    <div style="font-size: 0.85rem; color: #666; margin-top: 0.4rem;">فاتورة خدمة غسيل سيارة</div>
+    <div style="font-size: 0.8rem; color: #888; margin-top: 0.2rem;">{{ log.timestamp.strftime('%Y-%m-%d %H:%M') }}</div>
+  </div>
+
+  <div style="margin-bottom: 1.5rem;">
+    <div class="invoice-row">
+      <span style="color: #888;">رقم الفاتورة</span>
+      <strong>{{ log.invoice_number }}</strong>
+    </div>
+    <div class="invoice-row">
+      <span style="color: #888;">اسم العميل</span>
+      <strong>{{ customer.name }}</strong>
+    </div>
+    <div class="invoice-row">
+      <span style="color: #888;">رقم الجوال</span>
+      <span>{{ customer.phone }}</span>
+    </div>
+    {% if customer.car_model %}
+    <div class="invoice-row">
+      <span style="color: #888;">نوع السيارة</span>
+      <span>{{ customer.car_model }}</span>
+    </div>
+    {% endif %}
+    {% if customer.car_plate %}
+    <div class="invoice-row">
+      <span style="color: #888;">رقم اللوحة</span>
+      <span>{{ customer.car_plate }}</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <div style="margin-bottom: 1.5rem;">
+    <div style="font-weight: 700; font-size: 0.9rem; color: #444; margin-bottom: 0.5rem; border-bottom: 1px solid #eee; padding-bottom: 0.4rem;">تفاصيل الخدمة</div>
+    <div class="invoice-row">
+      <span style="color: #888;">نوع الخدمة</span>
+      <strong>{{ log.service_type }}</strong>
+    </div>
+    <div class="invoice-row">
+      <span style="color: #888;">السعر الأصلي</span>
+      <span>{{ log.price }} ر.س</span>
+    </div>
+    {% if log.discount_applied > 0 %}
+    <div class="invoice-row">
+      <span style="color: #888;">خصم العميل</span>
+      <span style="color: #2ECC71;">-{{ log.discount_applied }}%</span>
+    </div>
+    {% endif %}
+    {% if log.was_free %}
+    <div class="invoice-row">
+      <span style="color: #888;">غسلة مجانية</span>
+      <span style="color: #1A9BD7; font-weight: 700;">🎁 مجانية بنظام الولاء</span>
+    </div>
+    {% endif %}
+    {% if log.worker_name %}
+    <div class="invoice-row">
+      <span style="color: #888;">الموظف</span>
+      <span>{{ log.worker_name }}</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="invoice-total">
+    <div style="font-size: 0.85rem; color: #888; margin-bottom: 0.3rem;">المبلغ المدفوع</div>
+    <div class="invoice-total-amount">{{ log.final_price }} ر.س</div>
+    {% if log.was_free %}<div style="font-size:0.8rem; color: #1A9BD7; margin-top:0.3rem">🎉 هذه الغسلة كانت مجانية!</div>{% endif %}
+  </div>
+
+  <div style="margin-top: 1.5rem; text-align: center; border-top: 1px dashed #ccc; padding-top: 1rem;">
+    <div style="font-size: 0.75rem; color: #aaa;">
+      شكراً لثقتكم بـ Prime Wash VIP<br>
+      غسلاتك المتراكمة: {{ customer.total_washes }} | المجانية المكتسبة: {{ customer.free_washes_earned }}
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

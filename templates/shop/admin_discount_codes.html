@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="{{ site_settings.theme or 'dark' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>أكواد الخصم — Prime Wash VIP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+{% from 'macros.html' import admin_sidebar %}
+<div class="admin-layout">
+  {{ admin_sidebar('discount_codes') }}
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div style="display:flex; align-items:center; gap:0.8rem;">
+        <button class="sidebar-toggle" id="sidebar-toggle">☰</button>
+        <a href="{{ url_for('admin_shop') }}" class="btn btn-secondary btn-sm">← المتجر</a>
+        <h1>🎟️ <span>أكواد الخصم</span></h1>
+      </div>
+      <button class="btn btn-gold" data-modal="modal-add-code">+ كود جديد</button>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid" style="margin-bottom:1.5rem;">
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-gold">🎟️</div>
+        <div><div class="stat-value">{{ codes | length }}</div><div class="stat-label">إجمالي الأكواد</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-success">✅</div>
+        <div><div class="stat-value">{{ codes | selectattr('active') | list | length }}</div><div class="stat-label">مفعّلة</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-accent">📊</div>
+        <div><div class="stat-value">{{ codes | sum(attribute='use_count') }}</div><div class="stat-label">مرات الاستخدام</div></div>
+      </div>
+    </div>
+
+    <!-- TABLE -->
+    {% if codes %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>الكود</th>
+            <th>نوع الخصم</th>
+            <th>القيمة</th>
+            <th>حد أدنى</th>
+            <th>الاستخدام</th>
+            <th>الانتهاء</th>
+            <th>الحالة</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in codes %}
+          <tr>
+            <td>
+              <code style="background:var(--bg3); padding:0.2em 0.6em; border-radius:4px; font-size:1rem; color:var(--gold); letter-spacing:0.08em; font-weight:700;">{{ c.code }}</code>
+            </td>
+            <td>
+              {% if c.discount_type == 'percent' %}
+              <span class="badge badge-gold">نسبة مئوية %</span>
+              {% else %}
+              <span class="badge badge-info">مبلغ ثابت</span>
+              {% endif %}
+            </td>
+            <td style="font-weight:800; color:var(--gold); font-size:1.1rem;">
+              {% if c.discount_type == 'percent' %}
+              {{ c.discount_value | int }}%
+              {% else %}
+              {{ c.discount_value }} ر.س
+              {% endif %}
+            </td>
+            <td>{{ c.min_order | int }} ر.س</td>
+            <td style="text-align:center">
+              <span style="font-weight:700; color:var(--accent);">{{ c.use_count }}</span>
+              {% if c.max_uses %}<span style="color:var(--text3); font-size:0.8rem;"> / {{ c.max_uses }}</span>{% else %}<span style="color:var(--text3); font-size:0.75rem;"> (غير محدود)</span>{% endif %}
+            </td>
+            <td style="font-size:0.82rem; color:var(--text2);">
+              {{ c.expires_at.strftime('%Y-%m-%d') if c.expires_at else '—' }}
+            </td>
+            <td>
+              {% if c.active %}
+              <span class="badge badge-success">✅ مفعّل</span>
+              {% else %}
+              <span class="badge badge-danger">❌ موقوف</span>
+              {% endif %}
+            </td>
+            <td>
+              <div style="display:flex; gap:0.3rem;">
+                <form method="POST" action="{{ url_for('admin_toggle_discount_code', dc_id=c.id) }}">
+                  <button type="submit" class="btn btn-secondary btn-sm" title="{{ 'إيقاف' if c.active else 'تفعيل' }}">{{ '⏸' if c.active else '✅' }}</button>
+                </form>
+                <button class="btn btn-outline btn-sm" onclick="navigator.clipboard.writeText('{{ c.code }}').then(()=>alert('تم نسخ الكود: {{ c.code }}'))">📋 نسخ</button>
+                <form method="POST" action="{{ url_for('admin_delete_discount_code', dc_id=c.id) }}" onsubmit="return confirm('حذف كود {{ c.code }}؟')">
+                  <button type="submit" class="btn btn-danger btn-sm">🗑</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state card">
+      <div class="empty-state-icon">🎟️</div>
+      <p class="empty-state-text">لا توجد أكواد خصم — أنشئ كودك الأول!</p>
+    </div>
+    {% endif %}
+  </main>
+</div>
+
+<!-- ADD CODE MODAL -->
+<div class="modal-overlay" id="modal-add-code">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🎟️ إضافة كود خصم جديد</span>
+      <button class="modal-close" data-close-modal="modal-add-code">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin_add_discount_code') }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">الكود * (أحرف كبيرة بالإنجليزية)</label>
+          <input type="text" name="code" class="form-control" placeholder="SUMMER20" required
+                 dir="ltr" style="text-align:center; font-size:1.1rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase;">
+          <div style="font-size:0.75rem; color:var(--text3); margin-top:0.3rem">سيتم تحويله للأحرف الكبيرة تلقائياً</div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.8rem;">
+          <div class="form-group">
+            <label class="form-label">نوع الخصم</label>
+            <select name="discount_type" class="form-control" id="disc-type" onchange="updatePlaceholder()">
+              <option value="percent">نسبة مئوية %</option>
+              <option value="fixed">مبلغ ثابت (ر.س)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" id="disc-value-label">قيمة الخصم (%)</label>
+            <input type="number" name="discount_value" class="form-control" id="disc-value" step="0.01" min="0.01" required placeholder="20">
+          </div>
+          <div class="form-group">
+            <label class="form-label">الحد الأدنى للطلب (ر.س)</label>
+            <input type="number" name="min_order" class="form-control" step="0.01" min="0" placeholder="0" value="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">الحد الأقصى للاستخدام</label>
+            <input type="number" name="max_uses" class="form-control" min="1" placeholder="غير محدود">
+          </div>
+          <div class="form-group">
+            <label class="form-label">تاريخ الانتهاء</label>
+            <input type="date" name="expires_at" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">الحالة</label>
+            <select name="active" class="form-control">
+              <option value="1">✅ مفعّل</option>
+              <option value="0">❌ موقوف</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-add-code">إلغاء</button>
+        <button type="submit" class="btn btn-gold">إنشاء الكود 🎟️</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+function updatePlaceholder() {
+  const type = document.getElementById('disc-type').value;
+  document.getElementById('disc-value-label').textContent = type === 'percent' ? 'قيمة الخصم (%)' : 'قيمة الخصم (ر.س)';
+  document.getElementById('disc-value').placeholder = type === 'percent' ? '20' : '15.00';
+}
+</script>
+</body>
+</html>

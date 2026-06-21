@@ -1,0 +1,89 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>فاتورة {{ invoice.invoice_number }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    body { background: #e8e3d8; padding: 1.5rem; }
+    @media print { body { background: white; padding: 0; } .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+
+<div class="no-print" style="text-align:center; margin-bottom:1rem;">
+  <button onclick="window.print()" class="btn btn-gold">🖨️ طباعة</button>
+  <a href="javascript:history.back()" class="btn btn-secondary" style="margin-right:0.7rem">← رجوع</a>
+</div>
+
+<div class="invoice-wrap">
+  <div class="invoice-header">
+    <div class="invoice-title">🚗 Prime Wash VIP</div>
+    <div style="font-size:1rem; font-weight:700; color:#555; margin-top:0.3rem;">فاتورة مالية</div>
+    <div style="font-size:0.8rem; color:#888; margin-top:0.3rem; display:flex; justify-content:center; gap:1.5rem;">
+      <span>رقم: <strong>{{ invoice.invoice_number }}</strong></span>
+      <span>التاريخ: {{ invoice.date.strftime('%Y-%m-%d') }}</span>
+    </div>
+  </div>
+
+  <!-- Customer Info -->
+  {% if invoice.customer_name or invoice.customer_phone or invoice.car_plate %}
+  <div style="background:#f9f5ec; border:1px solid #e8dfc8; border-radius:8px; padding:0.8rem 1rem; margin-bottom:1.2rem;">
+    <div style="font-weight:700; font-size:0.85rem; color:#1A9BD7; margin-bottom:0.5rem;">بيانات العميل</div>
+    {% if invoice.customer_name %}
+    <div class="invoice-row"><span style="color:#888">الاسم</span><strong>{{ invoice.customer_name }}</strong></div>
+    {% endif %}
+    {% if invoice.customer_phone %}
+    <div class="invoice-row"><span style="color:#888">الجوال</span><span>{{ invoice.customer_phone }}</span></div>
+    {% endif %}
+    {% if invoice.car_plate %}
+    <div class="invoice-row"><span style="color:#888">اللوحة</span><span>{{ invoice.car_plate }}</span></div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Service Details -->
+  <div style="margin-bottom:1.2rem;">
+    <div style="font-weight:700; font-size:0.85rem; color:#444; border-bottom:1px solid #eee; padding-bottom:0.4rem; margin-bottom:0.6rem;">تفاصيل الخدمة</div>
+    {% if invoice.service_name %}
+    <div class="invoice-row"><span style="color:#888">الخدمة</span><strong>{{ invoice.service_name }}</strong></div>
+    {% endif %}
+    <div class="invoice-row"><span style="color:#888">السعر الأصلي</span><span>{{ invoice.original_price }} ر.س</span></div>
+    {% if invoice.discount and invoice.discount > 0 %}
+    <div class="invoice-row"><span style="color:#888">الخصم</span><span style="color:#2ECC71">- {{ invoice.discount }} ر.س</span></div>
+    {% endif %}
+    {% if invoice.extra_services_amount and invoice.extra_services_amount > 0 %}
+    <div class="invoice-row"><span style="color:#888">خدمات إضافية</span><span style="color:#3498DB">+ {{ invoice.extra_services_amount }} ر.س</span></div>
+    {% if invoice.extra_services_notes %}
+    <div class="invoice-row"><span style="color:#aaa; font-size:0.8rem">ملاحظات الإضافات</span><span style="font-size:0.85rem">{{ invoice.extra_services_notes }}</span></div>
+    {% endif %}
+    {% endif %}
+    {% if invoice.notes %}
+    <div class="invoice-row"><span style="color:#888">ملاحظات</span><span style="font-size:0.85rem">{{ invoice.notes }}</span></div>
+    {% endif %}
+  </div>
+
+  <!-- Total -->
+  <div class="invoice-total">
+    <div style="font-size:0.85rem; color:#888; margin-bottom:0.3rem;">المبلغ الإجمالي</div>
+    <div class="invoice-total-amount">{{ invoice.final_price }} ر.س</div>
+  </div>
+
+  <!-- Footer -->
+  <div style="margin-top:1.5rem; text-align:center; border-top:1px dashed #ccc; padding-top:1rem;">
+    <div style="font-size:0.75rem; color:#aaa;">
+      شكراً لثقتكم بـ Prime Wash VIP — خدمة تليق بسيارتك 🚗✨
+    </div>
+  </div>
+</div>
+
+<script>
+  window.addEventListener('load', () => {
+    document.documentElement.setAttribute('data-theme', 'light');
+  });
+</script>
+</body>
+</html>

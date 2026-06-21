@@ -1,0 +1,168 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="{{ site_settings.theme or 'dark' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>حساب {{ customer.name }} — Prime Wash VIP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar scrolled">
+  <div class="container">
+    <div class="nav-inner">
+      <a href="{{ url_for('index') }}" class="nav-logo">
+        <span>🚗</span><span>Prime Wash VIP</span>
+      </a>
+      <div class="nav-actions">
+        <button class="nav-toggle" data-toggle-theme><span data-theme-icon>☀️</span></button>
+        <a href="{{ url_for('customer_logout') }}" class="btn btn-secondary btn-sm">خروج 🚪</a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div class="account-page">
+  <div class="container" style="max-width: 800px;">
+
+    <!-- HEADER -->
+    <div class="account-header">
+      <div class="account-avatar">{{ customer.name[0] }}</div>
+      <div style="flex:1">
+        <div class="account-name">{{ customer.name }}</div>
+        <div class="account-meta">📱 {{ customer.phone }}
+          {% if customer.car_model %} · 🚗 {{ customer.car_model }}{% endif %}
+          {% if customer.car_plate %} · {{ customer.car_plate }}{% endif %}
+        </div>
+        <div style="margin-top: 0.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <span class="badge badge-gold">{{ customer.type_label }}</span>
+          {% if customer.discount_percent > 0 %}
+          <span class="badge badge-info">خصم {{ customer.discount_percent }}%</span>
+          {% endif %}
+          <span class="badge badge-success">رمز: {{ customer.short_code }}</span>
+        </div>
+      </div>
+      <div class="qr-section" style="flex-shrink:0">
+        {% if customer.qr_path %}
+        <img src="{{ url_for('static', filename='qrcodes/' + customer.uid + '.png') }}" class="qr-img" alt="QR Code">
+        <br>
+        <a href="{{ url_for('static', filename='qrcodes/' + customer.uid + '.png') }}" download class="btn btn-secondary btn-sm" style="margin-top:0.5rem">⬇️ تحميل QR</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="progress-bar-wrap">
+      {% if customer.is_free_wash %}
+      <div class="alert alert-success" style="margin-bottom: 1rem;">
+        🎉 <strong>الغسلة القادمة مجانية!</strong> — اعرض كودك للموظف
+      </div>
+      {% endif %}
+      <div class="progress-label">
+        <span>🚗 {{ customer.wash_count % 4 }} / 4 غسلات نحو المجانية</span>
+        <span style="color: var(--gold)">باقي {{ customer.next_free_in }} غسلة</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width: {{ [customer.wash_count % 4 * 25, 100] | min }}%"></div>
+      </div>
+      <div class="wash-dots" style="margin-top: 1rem; justify-content: center;">
+        {% for i in range(1, 5) %}
+        <div class="wash-dot {{ 'done' if i <= (customer.wash_count % 4) }}">
+          {{ '🚗' if i <= (customer.wash_count % 4) else i }}
+        </div>
+        {% endfor %}
+        <div class="wash-dot free" style="width: 52px; height: 52px; margin-right: 0.4rem;">🎁</div>
+      </div>
+    </div>
+
+    <!-- STATS QUICK -->
+    <div class="stats-grid" style="margin-bottom: 1.5rem;">
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-gold">🚗</div>
+        <div>
+          <div class="stat-value">{{ customer.total_washes }}</div>
+          <div class="stat-label">إجمالي الغسلات</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-success">🎁</div>
+        <div>
+          <div class="stat-value">{{ customer.free_washes_earned }}</div>
+          <div class="stat-label">غسلات مجانية</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-accent">💳</div>
+        <div>
+          <div class="stat-value">{{ "%.0f"|format(customer.total_paid) }}</div>
+          <div class="stat-label">إجمالي المدفوع (ر.س)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHORT CODE BOX -->
+    <div class="card" style="margin-bottom: 1.5rem; text-align: center;">
+      <div style="font-size: 0.85rem; color: var(--text2); margin-bottom: 0.5rem;">رمزك القصير للمسح اليدوي</div>
+      <div style="font-size: 3rem; font-weight: 900; color: var(--gold); letter-spacing: 0.2em; font-family: monospace;">{{ customer.short_code }}</div>
+      <button onclick="PW.copyText('{{ customer.short_code }}', 'الرمز')" class="btn btn-outline btn-sm" style="margin-top: 0.7rem;">📋 نسخ الرمز</button>
+    </div>
+
+    <!-- WASH HISTORY -->
+    <div class="card">
+      <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="font-size: 1rem; font-weight: 700;">📋 سجل الغسلات الأخيرة</h3>
+        <span class="badge badge-gold">{{ logs | length }} سجل</span>
+      </div>
+      {% if logs %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>التاريخ</th>
+              <th>الخدمة</th>
+              <th>السعر</th>
+              <th>الحالة</th>
+              <th>الموظف</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in logs %}
+            <tr>
+              <td>{{ log.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+              <td>{{ log.service_type }}</td>
+              <td>{{ log.final_price or '—' }} {% if log.final_price %}ر.س{% endif %}</td>
+              <td>
+                {% if log.was_free %}
+                  <span class="badge badge-gold">🎁 مجانية</span>
+                {% else %}
+                  <span class="badge badge-success">✅ مدفوعة</span>
+                {% endif %}
+              </td>
+              <td>{{ log.worker_name or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">🚗</div>
+        <p class="empty-state-text">لا توجد غسلات بعد — ابدأ رحلتك معنا!</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <div style="text-align: center; margin-top: 1.5rem;">
+      <a href="{{ url_for('index') }}" class="btn btn-secondary">← الصفحة الرئيسية</a>
+      <a href="{{ url_for('customer_logout') }}" class="btn btn-outline" style="margin-right: 0.7rem; color: var(--danger); border-color: var(--danger);">تسجيل الخروج</a>
+    </div>
+
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="{{ site_settings.theme or 'dark' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الخدمات — Prime Wash VIP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+{% from 'macros.html' import admin_sidebar %}
+<div class="admin-layout">
+  {{ admin_sidebar('services') }}
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div style="display:flex; align-items:center; gap:0.8rem;">
+        <button class="sidebar-toggle" id="sidebar-toggle">☰</button>
+        <h1>إدارة <span>الخدمات</span></h1>
+      </div>
+      <button class="btn btn-gold" data-modal="modal-add-service">+ إضافة خدمة</button>
+    </div>
+
+    <div class="services-grid">
+      {% for s in services %}
+      <div class="service-card" style="{{ 'opacity: 0.5;' if not s.active }}">
+        <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:0.8rem;">
+          <div style="flex:1">
+            {% if s.image_path %}
+            <div style="width:100%; height:120px; border-radius:var(--radius-sm); overflow:hidden; margin-bottom:0.5rem;">
+              <img src="{{ url_for('static', filename=s.image_path.replace('static/','')) }}"
+                   style="width:100%; height:100%; object-fit:cover;"
+                   onerror="this.parentElement.innerHTML='<span style=font-size:2rem>{{ s.icon }}</span>'">
+            </div>
+            {% else %}
+            <span style="font-size:2rem; display:block; margin-bottom:0.5rem">{{ s.icon }}</span>
+            {% endif %}
+          </div>
+          <div style="display:flex; gap:0.3rem; flex-shrink:0;">
+            <form method="POST" action="{{ url_for('toggle_service', sid=s.id) }}">
+              <button type="submit" class="btn btn-secondary btn-sm" title="{{ 'تفعيل' if not s.active else 'إيقاف' }}">{{ '✅' if not s.active else '⏸' }}</button>
+            </form>
+            <button class="btn btn-gold btn-sm" onclick="openEditModal(
+              {{ s.id }},
+              '{{ s.name_ar | replace("'", "\\'") }}',
+              '{{ s.name_en | replace("'", "\\'") }}',
+              '{{ (s.desc_ar or '') | replace("'", "\\'") }}',
+              '{{ (s.desc_en or '') | replace("'", "\\'") }}',
+              {{ s.price }},
+              {{ s.price_small or 0 }},
+              {{ s.price_medium or 0 }},
+              {{ s.price_large or 0 }},
+              '{{ s.icon }}',
+              {{ s.sort_order }}
+            )">✏️</button>
+            <form method="POST" action="{{ url_for('delete_service', sid=s.id) }}" onsubmit="return confirm('حذف {{ s.name_ar }}؟')">
+              <button type="submit" class="btn btn-danger btn-sm">🗑</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="service-name">{{ s.name_ar }}</div>
+        {% if s.name_en %}<div style="font-size:0.75rem; color:var(--text3); margin-bottom:0.3rem">{{ s.name_en }}</div>{% endif %}
+        {% if s.desc_ar %}<p class="service-desc">{{ s.desc_ar[:80] }}{% if s.desc_ar|length > 80 %}...{% endif %}</p>{% endif %}
+
+        <!-- الأسعار -->
+        {% if s.price_small or s.price_medium or s.price_large %}
+        <div style="display:flex; flex-direction:column; gap:0.3rem; margin:0.6rem 0;">
+          {% if s.price_small %}<div style="font-size:0.8rem; display:flex; justify-content:space-between;"><span style="color:var(--text3)">🚗 صغيرة</span><strong style="color:var(--gold)">{{ s.price_small }} ر.س</strong></div>{% endif %}
+          {% if s.price_medium %}<div style="font-size:0.8rem; display:flex; justify-content:space-between;"><span style="color:var(--text3)">🚙 متوسطة</span><strong style="color:var(--gold)">{{ s.price_medium }} ر.س</strong></div>{% endif %}
+          {% if s.price_large %}<div style="font-size:0.8rem; display:flex; justify-content:space-between;"><span style="color:var(--text3)">🚐 كبيرة</span><strong style="color:var(--gold)">{{ s.price_large }} ر.س</strong></div>{% endif %}
+        </div>
+        {% else %}
+        <div class="service-price">{{ s.price }} <span>ريال</span></div>
+        {% endif %}
+
+        <div style="font-size:0.72rem; color:var(--text3); margin-top:0.5rem">ترتيب: {{ s.sort_order }} | ID: {{ s.id }}</div>
+      </div>
+      {% else %}
+      <div class="empty-state" style="grid-column:1/-1">
+        <div class="empty-state-icon">✦</div>
+        <p>لا توجد خدمات بعد</p>
+      </div>
+      {% endfor %}
+    </div>
+  </main>
+</div>
+
+<!-- ADD SERVICE MODAL -->
+<div class="modal-overlay" id="modal-add-service">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <span class="modal-title">+ إضافة خدمة جديدة</span>
+      <button class="modal-close" data-close-modal="modal-add-service">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('add_service') }}" enctype="multipart/form-data">
+      <div class="modal-body">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.8rem;">
+          <div class="form-group">
+            <label class="form-label">الاسم بالعربي *</label>
+            <input type="text" name="name_ar" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">الاسم بالإنجليزي</label>
+            <input type="text" name="name_en" class="form-control" dir="ltr">
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label class="form-label">الوصف بالعربي</label>
+            <textarea name="desc_ar" class="form-control" rows="2"></textarea>
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label class="form-label">الوصف بالإنجليزي</label>
+            <textarea name="desc_en" class="form-control" rows="2" dir="ltr"></textarea>
+          </div>
+        </div>
+
+        <!-- صورة الخدمة -->
+        <div class="form-group">
+          <label class="form-label">📸 صورة الخدمة (رفع من الجهاز)</label>
+          <input type="file" name="image" class="form-control" accept=".png,.jpg,.jpeg,.webp,.gif">
+          <div style="font-size:0.75rem; color:var(--text3); margin-top:0.3rem">يدعم PNG, JPG, WebP — اختياري</div>
+        </div>
+
+        <!-- السعر الأساسي والأيقونة -->
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.8rem;">
+          <div class="form-group">
+            <label class="form-label">السعر الأساسي (ر.س) *</label>
+            <input type="number" name="price" class="form-control" step="0.01" min="0" required placeholder="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">الأيقونة</label>
+            <input type="text" name="icon" class="form-control" value="✦" maxlength="5">
+          </div>
+          <div class="form-group">
+            <label class="form-label">الترتيب</label>
+            <input type="number" name="sort_order" class="form-control" value="0" min="0">
+          </div>
+        </div>
+
+        <!-- الأسعار الثلاثة -->
+        <div style="background:var(--bg3); border-radius:var(--radius-sm); padding:1rem; margin-top:0.5rem;">
+          <div style="font-size:0.85rem; font-weight:700; color:var(--gold); margin-bottom:0.8rem;">
+            🚗 أسعار حسب حجم السيارة (اختياري — اتركها فارغة لعدم الاستخدام)
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.8rem;">
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">🚗 سيارة صغيرة</label>
+              <input type="number" name="price_small" class="form-control" step="0.01" min="0" placeholder="0">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">🚙 سيارة متوسطة</label>
+              <input type="number" name="price_medium" class="form-control" step="0.01" min="0" placeholder="0">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">🚐 سيارة كبيرة</label>
+              <input type="number" name="price_large" class="form-control" step="0.01" min="0" placeholder="0">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-add-service">إلغاء</button>
+        <button type="submit" class="btn btn-gold">إضافة الخدمة ✅</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- EDIT SERVICE MODAL -->
+<div class="modal-overlay" id="modal-edit-service">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <span class="modal-title">✏️ تعديل الخدمة</span>
+      <button class="modal-close" data-close-modal="modal-edit-service">✕</button>
+    </div>
+    <form method="POST" id="edit-service-form" enctype="multipart/form-data">
+      <div class="modal-body">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.8rem;">
+          <div class="form-group">
+            <label class="form-label">الاسم بالعربي</label>
+            <input type="text" name="name_ar" id="edit-name-ar" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">الاسم بالإنجليزي</label>
+            <input type="text" name="name_en" id="edit-name-en" class="form-control" dir="ltr">
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label class="form-label">الوصف بالعربي</label>
+            <textarea name="desc_ar" id="edit-desc-ar" class="form-control" rows="2"></textarea>
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label class="form-label">الوصف بالإنجليزي</label>
+            <textarea name="desc_en" id="edit-desc-en" class="form-control" rows="2" dir="ltr"></textarea>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">📸 تغيير صورة الخدمة (اتركه فارغاً للإبقاء على الحالية)</label>
+          <input type="file" name="image" class="form-control" accept=".png,.jpg,.jpeg,.webp,.gif">
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.8rem;">
+          <div class="form-group">
+            <label class="form-label">السعر الأساسي</label>
+            <input type="number" name="price" id="edit-price" class="form-control" step="0.01">
+          </div>
+          <div class="form-group">
+            <label class="form-label">الأيقونة</label>
+            <input type="text" name="icon" id="edit-icon" class="form-control" maxlength="5">
+          </div>
+          <div class="form-group">
+            <label class="form-label">الترتيب</label>
+            <input type="number" name="sort_order" id="edit-sort" class="form-control">
+          </div>
+        </div>
+
+        <div style="background:var(--bg3); border-radius:var(--radius-sm); padding:1rem; margin-top:0.5rem;">
+          <div style="font-size:0.85rem; font-weight:700; color:var(--gold); margin-bottom:0.8rem;">🚗 أسعار حسب حجم السيارة</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.8rem;">
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">🚗 صغيرة</label>
+              <input type="number" name="price_small" id="edit-ps" class="form-control" step="0.01" min="0">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">🚙 متوسطة</label>
+              <input type="number" name="price_medium" id="edit-pm" class="form-control" step="0.01" min="0">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">🚐 كبيرة</label>
+              <input type="number" name="price_large" id="edit-pl" class="form-control" step="0.01" min="0">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-edit-service">إلغاء</button>
+        <button type="submit" class="btn btn-gold">حفظ التعديلات ✅</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+function openEditModal(id, nameAr, nameEn, descAr, descEn, price, ps, pm, pl, icon, sortOrder) {
+  document.getElementById('edit-name-ar').value = nameAr;
+  document.getElementById('edit-name-en').value = nameEn;
+  document.getElementById('edit-desc-ar').value = descAr;
+  document.getElementById('edit-desc-en').value = descEn;
+  document.getElementById('edit-price').value = price;
+  document.getElementById('edit-ps').value = ps || '';
+  document.getElementById('edit-pm').value = pm || '';
+  document.getElementById('edit-pl').value = pl || '';
+  document.getElementById('edit-icon').value = icon;
+  document.getElementById('edit-sort').value = sortOrder;
+  document.getElementById('edit-service-form').action = `/admin/services/${id}/edit`;
+  PW.openModal('modal-edit-service');
+}
+</script>
+</body>
+</html>

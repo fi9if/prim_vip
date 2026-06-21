@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="{{ site_settings.theme or 'dark' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ settings.hero_title }} {{ settings.hero_title_em }} — Prime Wash VIP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar" id="navbar">
+  <div class="container">
+    <div class="nav-inner">
+      <div class="nav-logo">
+        {% if settings.logo_path %}
+        <img src="{{ url_for('static', filename=settings.logo_path.replace('static/','')) }}" alt="Logo" onerror="this.style.display='none'">
+        {% endif %}
+        <span>Prime Wash VIP</span>
+      </div>
+      <div class="nav-links" id="nav-links">
+        <a href="#services" data-ar="خدماتنا" data-en="Services">خدماتنا</a>
+        <a href="#loyalty" data-ar="نظام الولاء" data-en="Loyalty">نظام الولاء</a>
+        <a href="{{ url_for('shop_page') }}" data-ar="المتجر" data-en="Shop">المتجر</a>
+        <a href="#testimonials" data-ar="آراء العملاء" data-en="Reviews">آراء العملاء</a>
+        <a href="#contact" data-ar="تواصل معنا" data-en="Contact">تواصل معنا</a>
+      </div>
+      <div class="nav-actions">
+        <button class="nav-toggle" data-toggle-theme title="تغيير المظهر">
+          <span data-theme-icon>☀️</span>
+        </button>
+        <button class="nav-toggle" data-toggle-lang data-lang-btn title="تغيير اللغة">EN</button>
+        {% if current_customer %}
+          <a href="{{ url_for('customer_account', uid=current_customer.uid) }}" class="btn btn-gold btn-sm">حسابي 👤</a>
+        {% else %}
+          <a href="{{ url_for('register') }}" class="btn btn-gold btn-sm" data-ar="دخول / تسجيل" data-en="Login / Register">دخول / تسجيل</a>
+        {% endif %}
+        <button class="nav-mobile-btn" id="mobile-nav-toggle">☰</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-eyebrow">
+      <span data-ar="{{ settings.hero_eyebrow }}" data-en="Luxury Car Care Experience">{{ settings.hero_eyebrow }}</span>
+    </div>
+    <h1 class="hero-title">
+      <span data-ar="{{ settings.hero_title }}" data-en="{{ settings.hero_title }}">{{ settings.hero_title }}</span>
+      <em data-ar="{{ settings.hero_title_em }}" data-en="{{ settings.hero_title_em }}"> {{ settings.hero_title_em }}</em>
+    </h1>
+    <p class="hero-sub" data-ar="{{ settings.hero_sub }}" data-en="Professional detailing services with expert hands">{{ settings.hero_sub }}</p>
+    <div class="hero-btns">
+      <a href="{{ url_for('register') }}" class="btn btn-gold btn-lg" data-ar="سجّل واحصل على بطاقتك الذهبية" data-en="Register & Get Your Gold Card">
+        🎫 سجّل واحصل على بطاقتك الذهبية
+      </a>
+      <a href="#services" class="btn btn-outline btn-lg" data-ar="استكشف خدماتنا" data-en="Explore Services">استكشف خدماتنا</a>
+    </div>
+  </div>
+  <div class="hero-scroll">↓</div>
+</section>
+
+<!-- SERVICES -->
+<section class="section" id="services">
+  <div class="container">
+    <div class="section-header anim-up">
+      <span class="section-eyebrow" data-ar="خدماتنا المتميزة" data-en="Our Services">خدماتنا المتميزة</span>
+      <h2 class="section-title" data-ar="باقات العناية الفاخرة" data-en="Luxury Care Packages">باقات العناية الفاخرة</h2>
+      <div class="divider"></div>
+    </div>
+    <div class="services-grid">
+      {% for s in services %}
+      <div class="service-card anim-up">
+        {% if s.image_path %}
+        <div style="width:100%; height:160px; border-radius:var(--radius-sm); overflow:hidden; margin-bottom:1rem;">
+          <img src="{{ url_for('static', filename=s.image_path.replace('static/','')) }}"
+               alt="{{ s.name_ar }}"
+               style="width:100%; height:100%; object-fit:cover;"
+               onerror="this.parentElement.style.display='none'">
+        </div>
+        {% else %}
+        <span class="service-icon">{{ s.icon }}</span>
+        {% endif %}
+        <div class="service-name" data-ar="{{ s.name_ar }}" data-en="{{ s.name_en }}">{{ s.name_ar }}</div>
+        <p class="service-desc" data-ar="{{ s.desc_ar or '' }}" data-en="{{ s.desc_en or '' }}">{{ s.desc_ar or '' }}</p>
+
+        <!-- الأسعار الثلاثة -->
+        {% if s.price_small or s.price_medium or s.price_large %}
+        <div style="display:flex; flex-direction:column; gap:0.5rem; margin:0.8rem 0;">
+          {% if s.price_small %}
+          <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg3); border-radius:8px; padding:0.5rem 0.8rem;">
+            <span style="font-size:0.82rem; color:var(--text2)">🚗 سيارة صغيرة</span>
+            <span style="font-weight:800; color:var(--gold)">{{ s.price_small }} <small style="color:var(--text3)">ر.س</small></span>
+          </div>
+          {% endif %}
+          {% if s.price_medium %}
+          <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg3); border-radius:8px; padding:0.5rem 0.8rem;">
+            <span style="font-size:0.82rem; color:var(--text2)">🚙 سيارة متوسطة</span>
+            <span style="font-weight:800; color:var(--gold)">{{ s.price_medium }} <small style="color:var(--text3)">ر.س</small></span>
+          </div>
+          {% endif %}
+          {% if s.price_large %}
+          <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg3); border-radius:8px; padding:0.5rem 0.8rem;">
+            <span style="font-size:0.82rem; color:var(--text2)">🚐 سيارة كبيرة</span>
+            <span style="font-weight:800; color:var(--gold)">{{ s.price_large }} <small style="color:var(--text3)">ر.س</small></span>
+          </div>
+          {% endif %}
+        </div>
+        {% else %}
+        <div class="service-price">{{ s.price }} <span data-ar="ريال" data-en="SAR">ريال</span></div>
+        {% endif %}
+
+        <!-- زر حجز واتساب -->
+        {% set wa_num = settings.whatsapp_number | replace('+','') | replace(' ','') | replace('-','') %}
+        {% set wa_msg_s = 'مرحباً، أريد حجز خدمة ' + s.name_ar %}
+        <div style="margin-top:0.8rem; display:flex; gap:0.5rem; flex-wrap:wrap; justify-content:center;">
+          {% if s.price_small %}
+          <a href="https://wa.me/{{ wa_num }}?text={{ (wa_msg_s + ' — سيارة صغيرة') | urlencode }}"
+             target="_blank" class="btn btn-sm" style="background:#25D366;color:#fff;flex:1;justify-content:center">📲 صغيرة</a>
+          {% endif %}
+          {% if s.price_medium %}
+          <a href="https://wa.me/{{ wa_num }}?text={{ (wa_msg_s + ' — سيارة متوسطة') | urlencode }}"
+             target="_blank" class="btn btn-sm" style="background:#25D366;color:#fff;flex:1;justify-content:center">📲 متوسطة</a>
+          {% endif %}
+          {% if s.price_large %}
+          <a href="https://wa.me/{{ wa_num }}?text={{ (wa_msg_s + ' — سيارة كبيرة') | urlencode }}"
+             target="_blank" class="btn btn-sm" style="background:#25D366;color:#fff;flex:1;justify-content:center">📲 كبيرة</a>
+          {% endif %}
+          {% if not s.price_small and not s.price_medium and not s.price_large %}
+          <a href="https://wa.me/{{ wa_num }}?text={{ wa_msg_s | urlencode }}"
+             target="_blank" class="btn btn-outline btn-sm w-100" style="justify-content:center">📲 احجز الآن</a>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <div class="empty-state" style="grid-column: 1/-1">
+        <div class="empty-state-icon">✦</div>
+        <p class="empty-state-text" data-ar="الخدمات قيد التحديث" data-en="Services coming soon">الخدمات قيد التحديث</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- LOYALTY -->
+<section class="section" id="loyalty" style="background: var(--bg2);">
+  <div class="container">
+    <div class="loyalty-section anim-up">
+      <span class="section-eyebrow" data-ar="نظام الولاء الذهبي" data-en="Golden Loyalty Program">نظام الولاء الذهبي</span>
+      <h2 class="section-title" data-ar="كل 4 غسلات... الخامسة مجانية!" data-en="Every 4 Washes... The 5th is Free!">كل 4 غسلات... الخامسة مجانية! 🎁</h2>
+      <p class="section-sub" style="margin-bottom: 0" data-ar="نقدّر ولاءك ونكافئك تلقائياً" data-en="We reward your loyalty automatically">نقدّر ولاءك ونكافئك تلقائياً</p>
+      <div class="loyalty-steps">
+        <div class="loyalty-step done">1</div>
+        <div class="loyalty-arrow">→</div>
+        <div class="loyalty-step done">2</div>
+        <div class="loyalty-arrow">→</div>
+        <div class="loyalty-step done">3</div>
+        <div class="loyalty-arrow">→</div>
+        <div class="loyalty-step done">4</div>
+        <div class="loyalty-arrow">→</div>
+        <div class="loyalty-step free">🎁</div>
+      </div>
+      <p style="color: var(--text2); font-size: 0.9rem; margin-bottom: 1.5rem;" data-ar="سجّل الآن للبدء في تجميع غسلاتك" data-en="Register now to start collecting washes">
+        سجّل الآن للبدء في تجميع غسلاتك
+      </p>
+      <a href="{{ url_for('register') }}" class="btn btn-gold" data-ar="ابدأ الآن مجاناً" data-en="Start Now — Free">🚀 ابدأ الآن مجاناً</a>
+    </div>
+  </div>
+</section>
+
+<!-- SHOP SECTION -->
+{% if shop.enabled and featured_products %}
+<section class="section" id="shop">
+  <div class="container">
+    <div class="section-header anim-up">
+      <span class="section-eyebrow" data-ar="متجر العناية" data-en="Care Shop">متجر العناية</span>
+      <h2 class="section-title" data-ar="{{ shop.section_title_ar }}" data-en="{{ shop.section_title_en }}">{{ shop.section_title_ar }}</h2>
+      <div class="divider"></div>
+      <p class="section-sub" data-ar="{{ shop.section_sub_ar }}" data-en="{{ shop.section_sub_en }}">{{ shop.section_sub_ar }}</p>
+    </div>
+
+    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap:1.2rem; margin-bottom:2rem;">
+      {% for p in featured_products %}
+      <div class="anim-up" style="background:var(--card); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; display:flex; flex-direction:column; transition:all 0.3s ease;">
+        <!-- صورة المنتج -->
+        <div style="height:160px; background:var(--bg3); display:flex; align-items:center; justify-content:center; overflow:hidden;">
+          {% if p.image_url %}
+          <img src="{{ p.image_url }}" alt="{{ p.name_ar }}"
+               style="width:100%; height:100%; object-fit:cover;"
+               onerror="this.parentElement.innerHTML='<span style=font-size:3rem>{{ p.icon }}</span>'">
+          {% else %}
+          <span style="font-size:3rem">{{ p.icon }}</span>
+          {% endif %}
+        </div>
+        <!-- بيانات المنتج -->
+        <div style="padding:1rem; flex:1; display:flex; flex-direction:column; gap:0.4rem;">
+          <div style="font-size:0.72rem; font-weight:700; color:var(--gold); text-transform:uppercase; letter-spacing:0.06em;">{{ p.category_label }}</div>
+          <div style="font-weight:800; font-size:0.95rem;">{{ p.name_ar }}</div>
+          {% if p.desc_ar %}<p style="font-size:0.8rem; color:var(--text2); line-height:1.5; flex:1;">{{ p.desc_ar[:70] }}{% if p.desc_ar|length > 70 %}...{% endif %}</p>{% endif %}
+        </div>
+        <!-- سعر + زر -->
+        <div style="padding:0.8rem 1rem; border-top:1px solid var(--border2); display:flex; align-items:center; justify-content:space-between;">
+          <span style="font-size:1.2rem; font-weight:900; color:var(--gold);">{{ "%.2f"|format(p.price) }} <small style="font-size:0.72rem; color:var(--text3); font-weight:400;">ر.س</small></span>
+          <button onclick="miniCartAdd({{ p.id }},'{{ p.name_ar | replace("'","\\'") }}',{{ p.price }},'{{ p.icon }}')"
+                  style="background:var(--gold); color:#fff; border:none; width:36px; height:36px; border-radius:50%; font-size:1.2rem; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.2s;"
+                  title="أضف للسلة">+</button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div style="text-align:center;" class="anim-up">
+      <a href="{{ url_for('shop_page') }}" class="btn btn-gold btn-lg">🛒 عرض جميع المنتجات</a>
+    </div>
+  </div>
+</section>
+
+<!-- MINI CART BUTTON (يظهر عند إضافة منتج) -->
+<div id="mini-cart-float" style="display:none; position:fixed; bottom:1.5rem; left:1.5rem; z-index:500;">
+  <button onclick="goToShopWithCart()" style="background:var(--gold); color:#fff; border:none; padding:0.9rem 1.5rem; border-radius:50px; font-family:inherit; font-size:1rem; font-weight:800; cursor:pointer; box-shadow:0 4px 20px rgba(26,155,215,0.4); display:flex; align-items:center; gap:0.6rem; transition:all 0.2s;">
+    🛒 <span id="mini-cart-label">السلة (0)</span>
+    <span id="mini-cart-total" style="background:rgba(0,0,0,0.2); padding:0.2em 0.6em; border-radius:20px; font-size:0.85rem;"></span>
+  </button>
+</div>
+{% elif shop.enabled %}
+<section class="section" id="shop">
+  <div class="container" style="text-align:center;">
+    <a href="{{ url_for('shop_page') }}" class="btn btn-gold btn-lg">🛒 تصفح المتجر</a>
+  </div>
+</section>
+{% endif %}
+
+<!-- TESTIMONIALS -->
+{% if testimonials %}
+<section class="section" id="testimonials" style="background: var(--bg2);">
+  <div class="container">
+    <div class="section-header anim-up">
+      <span class="section-eyebrow" data-ar="آراء عملائنا" data-en="Customer Reviews">آراء عملائنا</span>
+      <h2 class="section-title" data-ar="ماذا يقولون عنّا؟" data-en="What Do They Say?">ماذا يقولون عنّا؟</h2>
+      <div class="divider"></div>
+    </div>
+    <div class="testimonials-grid">
+      {% for t in testimonials %}
+      <div class="testimonial-card anim-up">
+        <div class="testimonial-stars">{{ '★' * t.stars }}{{ '☆' * (5 - t.stars) }}</div>
+        <p class="testimonial-text">"{{ t.text }}"</p>
+        <div class="testimonial-name">— {{ t.name }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% if current_customer and not has_reviewed %}
+    <div style="text-align:center; margin-top: 2rem;" class="anim-up">
+      <button class="btn btn-outline" data-modal="modal-review">⭐ شارك تقييمك</button>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<!-- CONTACT -->
+<section class="section" id="contact" style="background: var(--bg2);">
+  <div class="container">
+    <div class="section-header anim-up">
+      <span class="section-eyebrow" data-ar="تواصل معنا" data-en="Contact Us">تواصل معنا</span>
+      <h2 class="section-title" data-ar="نحن هنا لخدمتك" data-en="We Are Here for You">نحن هنا لخدمتك</h2>
+      <div class="divider"></div>
+    </div>
+    <div class="contact-grid">
+      <div class="contact-item anim-up">
+        <div class="contact-icon">📞</div>
+        <div class="contact-label">اتصل بنا</div>
+        <a href="tel:{{ settings.phone_number }}" class="contact-value">{{ settings.phone_number }}</a>
+      </div>
+      <div class="contact-item anim-up">
+        <div class="contact-icon">💬</div>
+        <div class="contact-label">واتساب</div>
+        <a href="https://wa.me/{{ settings.whatsapp_number | replace('+','') | replace(' ','') | replace('-','') }}" target="_blank" class="contact-value">راسلنا الآن</a>
+      </div>
+      <div class="contact-item anim-up">
+        <div class="contact-icon">📍</div>
+        <div class="contact-label">موقعنا</div>
+        <a href="{{ settings.maps_url }}" target="_blank" class="contact-value">{{ settings.address }}</a>
+      </div>
+      <div class="contact-item anim-up">
+        <div class="contact-icon">🕐</div>
+        <div class="contact-label">ساعات العمل</div>
+        <div class="contact-value" style="font-size:0.85rem">{{ settings.working_hours }}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <p>© 2025 <strong style="color: var(--gold)">Prime Wash VIP</strong> — جميع الحقوق محفوظة</p>
+    <p style="margin-top: 0.4rem; font-size: 0.8rem;">
+      <a href="{{ url_for('register') }}" style="color:var(--text3)">حساب العميل</a>
+      &nbsp;·&nbsp;
+      <a href="{{ url_for('shop_page') }}" style="color:var(--text3)">المتجر</a>
+    </p>
+  </div>
+</footer>
+
+<!-- REVIEW MODAL -->
+{% if current_customer and not has_reviewed %}
+<div class="modal-overlay" id="modal-review">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">⭐ أضف تقييمك</span>
+      <button class="modal-close" data-close-modal="modal-review">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('add_testimonial') }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">عدد النجوم</label>
+          <div style="display:flex; gap:0.5rem; font-size:1.5rem">
+            {% for i in range(1,6) %}
+            <label style="cursor:pointer">
+              <input type="radio" name="stars" value="{{ i }}" {% if i==5 %}checked{% endif %} style="display:none">
+              ★
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">رأيك في الخدمة</label>
+          <textarea name="text" class="form-control" rows="3" placeholder="شاركنا تجربتك..." maxlength="500" required></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-review">إلغاء</button>
+        <button type="submit" class="btn btn-gold">إرسال التقييم ⭐</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<div class="toast-container"></div>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+// ===== MINI CART (للصفحة الرئيسية) =====
+let miniCart = JSON.parse(sessionStorage.getItem('pw_mini_cart') || '[]');
+
+function saveMiniCart() {
+  sessionStorage.setItem('pw_mini_cart', JSON.stringify(miniCart));
+}
+
+function updateMiniCartUI() {
+  const total = miniCart.reduce((s, i) => s + i.price * i.qty, 0);
+  const count = miniCart.reduce((s, i) => s + i.qty, 0);
+  const floatEl = document.getElementById('mini-cart-float');
+  if (!floatEl) return;
+  if (count === 0) {
+    floatEl.style.display = 'none';
+    return;
+  }
+  floatEl.style.display = 'block';
+  document.getElementById('mini-cart-label').textContent = `السلة (${count})`;
+  document.getElementById('mini-cart-total').textContent = `${total.toFixed(2)} ر.س`;
+}
+
+function miniCartAdd(id, name, price, icon) {
+  const existing = miniCart.find(i => i.id === id);
+  if (existing) {
+    existing.qty++;
+  } else {
+    miniCart.push({ id, name, price, icon, qty: 1 });
+  }
+  saveMiniCart();
+  updateMiniCartUI();
+  PW.showToast('✅ أُضيف: ' + name);
+}
+
+function goToShopWithCart() {
+  window.location.href = '{{ url_for("shop_page") }}';
+}
+
+// استعادة السلة عند تحميل الصفحة
+updateMiniCartUI();
+</script>
+</body>
+</html>

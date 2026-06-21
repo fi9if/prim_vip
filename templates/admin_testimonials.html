@@ -1,0 +1,83 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="{{ site_settings.theme or 'dark' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>التقييمات — Prime Wash VIP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+{% from 'macros.html' import admin_sidebar %}
+<div class="admin-layout">
+  {{ admin_sidebar('testimonials') }}
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div style="display:flex; align-items:center; gap:0.8rem;">
+        <button class="sidebar-toggle" id="sidebar-toggle">☰</button>
+        <h1>⭐ <span>التقييمات</span></h1>
+      </div>
+      <div style="display:flex; gap:0.7rem;">
+        <span class="badge badge-warning">⏳ {{ pending | length }} معلق</span>
+        <span class="badge badge-success">✅ {{ approved | length }} معتمد</span>
+      </div>
+    </div>
+
+    <!-- PENDING -->
+    {% if pending %}
+    <div class="card" style="margin-bottom: 1.5rem;">
+      <div class="card-header"><h3 style="font-size:1rem; color:var(--warning)">⏳ تقييمات معلقة ({{ pending | length }})</h3></div>
+      <div style="display: flex; flex-direction: column; gap: 0.8rem;">
+        {% for t in pending %}
+        <div style="background:var(--bg3); border:1px solid var(--border2); border-radius:var(--radius-sm); padding:1rem; display:flex; gap:1rem; align-items:start;">
+          <div style="flex:1">
+            <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.4rem;">
+              <strong>{{ t.name }}</strong>
+              <span style="color:var(--text3); font-size:0.75rem">{{ t.customer_phone or '' }}</span>
+              <span style="color:var(--gold)">{{ '★' * t.stars }}{{ '☆' * (5 - t.stars) }}</span>
+            </div>
+            <p style="font-size:0.9rem; color:var(--text2); font-style:italic">"{{ t.text }}"</p>
+            <div style="font-size:0.75rem; color:var(--text3); margin-top:0.4rem">{{ t.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+          </div>
+          <div style="display:flex; gap:0.4rem; flex-shrink:0;">
+            <form method="POST" action="{{ url_for('approve_testimonial', tid=t.id) }}">
+              <button type="submit" class="btn btn-success btn-sm" style="background:var(--success); color:#fff">✅ قبول</button>
+            </form>
+            <form method="POST" action="{{ url_for('delete_testimonial', tid=t.id) }}" onsubmit="return confirm('حذف هذا التقييم؟')">
+              <button type="submit" class="btn btn-danger btn-sm">🗑 رفض</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- APPROVED -->
+    <div class="card">
+      <div class="card-header"><h3 style="font-size:1rem; color:var(--success)">✅ تقييمات معتمدة ({{ approved | length }})</h3></div>
+      {% if approved %}
+      <div class="testimonials-grid">
+        {% for t in approved %}
+        <div class="testimonial-card" style="position:relative">
+          <form method="POST" action="{{ url_for('delete_testimonial', tid=t.id) }}" style="position:absolute; top:0.8rem; left:0.8rem" onsubmit="return confirm('حذف هذا التقييم؟')">
+            <button type="submit" class="btn btn-danger btn-sm" style="padding:0.2rem 0.5rem">🗑</button>
+          </form>
+          <div class="testimonial-stars">{{ '★' * t.stars }}{{ '☆' * (5 - t.stars) }}</div>
+          <p class="testimonial-text">"{{ t.text }}"</p>
+          <div class="testimonial-name">— {{ t.name }}</div>
+          <div style="font-size:0.72rem; color:var(--text3); margin-top:0.2rem">{{ t.created_at.strftime('%Y-%m-%d') }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state"><div class="empty-state-icon">⭐</div><p>لا توجد تقييمات معتمدة بعد</p></div>
+      {% endif %}
+    </div>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

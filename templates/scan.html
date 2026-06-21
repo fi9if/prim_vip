@@ -1,0 +1,221 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="{{ site_settings.theme or 'dark' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مسح QR — Prime Wash VIP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar scrolled">
+  <div class="container">
+    <div class="nav-inner">
+      <a href="{{ url_for('index') }}" class="nav-logo"><span>🚗</span> Prime Wash VIP</a>
+      <div class="nav-actions">
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary btn-sm">لوحة التحكم</a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div class="scan-page">
+  <div class="scan-card">
+    <h1 style="text-align:center; font-size: 1.6rem; margin-bottom: 0.3rem;">📷 مسح QR الغسيل</h1>
+    <p style="text-align:center; color: var(--text2); margin-bottom: 1.5rem; font-size: 0.9rem;">امسح رمز QR الخاص بالعميل أو أدخل الرمز القصير</p>
+
+    <!-- MANUAL INPUT -->
+    <form method="POST" action="{{ url_for('scan_qr') }}" style="margin-bottom: 1.5rem;">
+      <div style="display:flex; gap:0.7rem;">
+        <input type="text" name="uid" class="form-control" placeholder="الرمز القصير (4 أرقام) أو UUID" value="{{ uid or '' }}" autofocus>
+        <button type="submit" class="btn btn-gold" style="flex-shrink:0">بحث 🔍</button>
+      </div>
+    </form>
+
+    <!-- CAMERA SECTION -->
+    <div class="card" style="margin-bottom: 1.5rem;">
+      <div style="text-align:center; margin-bottom: 1rem;">
+        <button class="btn btn-accent" id="start-camera-btn" onclick="startCamera()">📷 تشغيل الكاميرا</button>
+        <button class="btn btn-secondary" id="stop-camera-btn" onclick="stopCamera()" style="display:none">⏹ إيقاف</button>
+      </div>
+      <div class="camera-wrap" id="camera-wrap" style="display:none">
+        <video id="qr-video" playsinline autoplay muted></video>
+        <div class="scan-overlay">
+          <div class="scan-frame"></div>
+        </div>
+      </div>
+      <canvas id="qr-canvas" style="display:none"></canvas>
+      <p style="text-align:center; font-size:0.8rem; color:var(--text3); margin-top:0.5rem" id="scan-status">الكاميرا متوقفة</p>
+    </div>
+
+    <!-- ERROR -->
+    {% if error %}
+    <div class="alert alert-danger">❌ {{ error }}</div>
+    {% endif %}
+
+    <!-- CUSTOMER RESULT -->
+    {% if customer %}
+    <div class="customer-result" id="customer-result">
+      <div style="display:flex; align-items:center; gap:1rem; margin-bottom: 1.2rem; flex-wrap: wrap;">
+        <div class="account-avatar" style="width:56px;height:56px;font-size:1.4rem">{{ customer.name[0] }}</div>
+        <div style="flex:1">
+          <div style="font-size: 1.2rem; font-weight: 800;">{{ customer.name }}</div>
+          <div style="font-size: 0.85rem; color: var(--text2);">📱 {{ customer.phone }}
+            {% if customer.car_plate %} · {{ customer.car_plate }}{% endif %}
+          </div>
+          <div style="margin-top: 0.4rem;">
+            <span class="badge badge-gold">{{ customer.type_label }}</span>
+            {% if customer.discount_percent > 0 %}
+            <span class="badge badge-info">خصم {{ customer.discount_percent }}%</span>
+            {% endif %}
+            {% if customer.is_free_wash %}
+            <span class="badge badge-success">🎁 يستحق غسلة مجانية!</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- PROGRESS -->
+      <div style="background: var(--bg3); border-radius: 8px; padding: 1rem; margin-bottom: 1.2rem;">
+        <div style="display:flex; justify-content:space-between; font-size:0.85rem; color:var(--text2); margin-bottom:0.5rem">
+          <span>{{ customer.wash_count % 4 }} / 4</span>
+          <span style="color:var(--gold)">باقي {{ customer.next_free_in }} للمجانية</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width: {{ [customer.wash_count % 4 * 25, 100] | min }}%"></div>
+        </div>
+        <div style="display:flex; gap:0.5rem; margin-top: 0.8rem; justify-content: center;">
+          {% for i in range(1,5) %}
+          <div class="wash-dot {{ 'done' if i <= (customer.wash_count % 4) }}" style="width:36px;height:36px;font-size:0.9rem">
+            {{ '✓' if i <= (customer.wash_count % 4) else i }}
+          </div>
+          {% endfor %}
+          <div class="wash-dot free" style="width:44px;height:44px">🎁</div>
+        </div>
+      </div>
+
+      <!-- CONFIRM FORM -->
+      <div id="confirm-section">
+        <div class="form-group">
+          <label class="form-label">نوع الخدمة</label>
+          <select class="form-control" id="service-select">
+            {% for s in services %}
+            <option value="{{ s.name_ar }}" data-price="{{ s.price }}">{{ s.name_ar }} — {{ s.price }} ر.س</option>
+            {% endfor %}
+            <option value="Standard">قياسي</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">اسم الموظف</label>
+          <input type="text" class="form-control" id="worker-input" placeholder="اسم الموظف (اختياري)">
+        </div>
+        <button class="btn btn-gold w-100 btn-lg" id="confirm-btn" onclick="confirmWash('{{ customer.uid }}')">
+          ✅ تأكيد الغسلة
+        </button>
+      </div>
+
+      <!-- RESULT MESSAGE -->
+      <div id="wash-result" style="display:none; text-align:center; padding: 1.5rem;">
+        <div style="font-size: 3rem;" id="result-icon">✅</div>
+        <div style="font-size: 1.2rem; font-weight: 700; margin: 0.7rem 0;" id="result-msg"></div>
+        <div style="color: var(--text2); font-size: 0.85rem;" id="result-sub"></div>
+        <button class="btn btn-secondary" style="margin-top: 1rem" onclick="location.reload()">غسلة جديدة 🔄</button>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+let videoStream = null;
+let scanInterval = null;
+
+async function startCamera() {
+  try {
+    videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const video = document.getElementById('qr-video');
+    video.srcObject = videoStream;
+    document.getElementById('camera-wrap').style.display = 'block';
+    document.getElementById('start-camera-btn').style.display = 'none';
+    document.getElementById('stop-camera-btn').style.display = 'inline-flex';
+    document.getElementById('scan-status').textContent = '🔍 جاري البحث عن QR...';
+    scanInterval = setInterval(scanFrame, 300);
+  } catch(e) {
+    document.getElementById('scan-status').textContent = '❌ لا يمكن الوصول للكاميرا: ' + e.message;
+  }
+}
+
+function stopCamera() {
+  if (videoStream) {
+    videoStream.getTracks().forEach(t => t.stop());
+    videoStream = null;
+  }
+  clearInterval(scanInterval);
+  document.getElementById('camera-wrap').style.display = 'none';
+  document.getElementById('start-camera-btn').style.display = 'inline-flex';
+  document.getElementById('stop-camera-btn').style.display = 'none';
+  document.getElementById('scan-status').textContent = 'الكاميرا متوقفة';
+}
+
+function scanFrame() {
+  const video = document.getElementById('qr-video');
+  const canvas = document.getElementById('qr-canvas');
+  if (video.readyState !== video.HAVE_ENOUGH_DATA) return;
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const code = jsQR(imgData.data, imgData.width, imgData.height);
+  if (code) {
+    stopCamera();
+    document.getElementById('scan-status').textContent = '✅ تم المسح! ' + code.data;
+    // extract uid from URL or use raw value
+    let uid = code.data;
+    if (uid.includes('/account/')) uid = uid.split('/account/').pop();
+    else if (uid.includes('/scan/')) uid = uid.split('/scan/').pop();
+    document.querySelector('input[name="uid"]').value = uid;
+    document.querySelector('form').submit();
+  }
+}
+
+async function confirmWash(uid) {
+  const btn = document.getElementById('confirm-btn');
+  const service = document.getElementById('service-select').value;
+  const worker = document.getElementById('worker-input').value;
+  btn.disabled = true;
+  btn.textContent = 'جاري التسجيل...';
+  try {
+    const res = await fetch(`/scan/confirm/${uid}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: `service_type=${encodeURIComponent(service)}&worker_name=${encodeURIComponent(worker)}`
+    });
+    const data = await res.json();
+    document.getElementById('confirm-section').style.display = 'none';
+    document.getElementById('wash-result').style.display = 'block';
+    if (data.success) {
+      document.getElementById('result-icon').textContent = data.was_free ? '🎉' : '✅';
+      document.getElementById('result-msg').textContent = data.message;
+      document.getElementById('result-sub').innerHTML =
+        `رقم الفاتورة: <strong>${data.invoice_number}</strong> | السعر: <strong>${data.final_price} ر.س</strong>`;
+    } else {
+      document.getElementById('result-icon').textContent = '⚠️';
+      document.getElementById('result-msg').textContent = data.message;
+      document.getElementById('result-msg').style.color = 'var(--warning)';
+    }
+  } catch(e) {
+    btn.disabled = false;
+    btn.textContent = '✅ تأكيد الغسلة';
+    PW.showToast('خطأ في الاتصال', 'error');
+  }
+}
+</script>
+</body>
+</html>

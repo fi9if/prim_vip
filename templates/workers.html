@@ -1,0 +1,306 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="{{ site_settings.theme or 'dark' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>إدارة العمال — Prime Wash VIP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+{% from 'macros.html' import admin_sidebar %}
+<div class="admin-layout">
+  {{ admin_sidebar('workers') }}
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div style="display:flex; align-items:center; gap:0.8rem;">
+        <button class="sidebar-toggle" id="sidebar-toggle">☰</button>
+        <h1>👷 <span>إدارة العمال</span></h1>
+      </div>
+      <div style="display:flex; gap:0.7rem; align-items:center;">
+        <input type="month" id="month-picker" class="form-control" style="width:auto" value="">
+        <button class="btn btn-gold" data-modal="modal-add-worker">+ إضافة عامل</button>
+      </div>
+    </div>
+
+    <!-- WORKERS GRID -->
+    <div id="workers-container">
+      <div style="text-align:center; padding:3rem 0;"><div class="spinner"></div><p style="margin-top:0.7rem; color:var(--text3)">جاري التحميل...</p></div>
+    </div>
+
+    <!-- WORKER DETAIL PANEL -->
+    <div id="worker-detail" style="display:none; margin-top:1.5rem;">
+      <div class="card">
+        <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 id="detail-name" style="font-size:1rem">تفاصيل العامل</h3>
+          <button class="btn btn-secondary btn-sm" onclick="closeDetail()">✕ إغلاق</button>
+        </div>
+        <div id="detail-content"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ADD WORKER MODAL -->
+<div class="modal-overlay" id="modal-add-worker">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">+ إضافة عامل جديد</span>
+      <button class="modal-close" data-close-modal="modal-add-worker">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">الاسم *</label>
+        <input type="text" id="add-name" class="form-control" placeholder="اسم العامل">
+      </div>
+      <div class="form-group">
+        <label class="form-label">رقم الجوال</label>
+        <input type="text" id="add-phone" class="form-control" placeholder="05XXXXXXXX" dir="ltr" style="text-align:right">
+      </div>
+      <div class="form-group">
+        <label class="form-label">الراتب الشهري (ر.س)</label>
+        <input type="number" id="add-salary" class="form-control" placeholder="0" min="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">ملاحظات</label>
+        <textarea id="add-notes" class="form-control" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-close-modal="modal-add-worker">إلغاء</button>
+      <button class="btn btn-gold" onclick="addWorker()">إضافة ✅</button>
+    </div>
+  </div>
+</div>
+
+<!-- ATTENDANCE MODAL -->
+<div class="modal-overlay" id="modal-attendance">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="att-title">تسجيل غياب</span>
+      <button class="modal-close" data-close-modal="modal-attendance">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="att-worker-id">
+      <div class="form-group">
+        <label class="form-label">التاريخ</label>
+        <input type="date" id="att-date" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label">النوع</label>
+        <select id="att-status" class="form-control">
+          <option value="absent">غائب (يوم كامل)</option>
+          <option value="half">نصف يوم</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">ملاحظة</label>
+        <input type="text" id="att-note" class="form-control" placeholder="سبب الغياب...">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-close-modal="modal-attendance">إلغاء</button>
+      <button class="btn btn-gold" onclick="saveAttendance()">حفظ ✅</button>
+    </div>
+  </div>
+</div>
+
+<!-- BONUS MODAL -->
+<div class="modal-overlay" id="modal-bonus">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">💰 إضافة إكرامية / مكافأة</span>
+      <button class="modal-close" data-close-modal="modal-bonus">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="bonus-worker-id">
+      <div class="form-group">
+        <label class="form-label">المبلغ (ر.س)</label>
+        <input type="number" id="bonus-amount" class="form-control" placeholder="0" min="1" step="0.5">
+      </div>
+      <div class="form-group">
+        <label class="form-label">النوع</label>
+        <select id="bonus-source" class="form-control">
+          <option value="customer_tip">إكرامية من عميل</option>
+          <option value="bonus">مكافأة أداء</option>
+          <option value="other">أخرى</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">ملاحظة</label>
+        <input type="text" id="bonus-note" class="form-control" placeholder="تفاصيل...">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-close-modal="modal-bonus">إلغاء</button>
+      <button class="btn btn-gold" onclick="saveBonus()">إضافة 💰</button>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+const monthPicker = document.getElementById('month-picker');
+const today = new Date();
+monthPicker.value = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`;
+monthPicker.addEventListener('change', loadWorkers);
+
+async function loadWorkers() {
+  const month = monthPicker.value;
+  const res = await fetch(`/workers/api/list?month=${month}`);
+  const data = await res.json();
+  if (data.error) { document.getElementById('workers-container').innerHTML = `<div class="alert alert-danger">${data.error}</div>`; return; }
+  renderWorkers(data, month);
+}
+
+function renderWorkers(workers, month) {
+  const c = document.getElementById('workers-container');
+  if (!workers.length) {
+    c.innerHTML = '<div class="empty-state card"><div class="empty-state-icon">👷</div><p>لا يوجد عمال — أضف عاملاً جديداً</p></div>';
+    return;
+  }
+  c.innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>العامل</th><th>الراتب</th><th>أيام العمل</th><th>غيابات</th><th>سيارات</th><th>إكراميات</th><th>صافي التقدير</th><th>إجراءات</th></tr></thead>
+        <tbody>
+          ${workers.map(w => {
+            const net = (w.salary / (w.days_elapsed || 1)) * w.days_present + w.total_bonus;
+            return `
+            <tr>
+              <td>
+                <div style="display:flex;align-items:center;gap:0.6rem;">
+                  <div class="worker-avatar" style="width:36px;height:36px;font-size:0.9rem;">${w.name[0]}</div>
+                  <div>
+                    <div style="font-weight:700">${w.name}</div>
+                    <div style="font-size:0.72rem;color:var(--text3)">${w.phone||''}</div>
+                  </div>
+                </div>
+              </td>
+              <td style="color:var(--gold);font-weight:700">${w.salary.toLocaleString()} ر.س</td>
+              <td style="text-align:center">${w.days_present} / ${w.days_elapsed}</td>
+              <td style="text-align:center; color:${w.days_absent>0?'var(--danger)':'var(--text3)'}">${w.days_absent}</td>
+              <td style="text-align:center; color:var(--accent)">${w.cars_served}</td>
+              <td style="text-align:center; color:var(--success)">+${w.total_bonus.toFixed(1)}</td>
+              <td style="font-weight:700; color:var(--gold)">${net.toFixed(0)} ر.س</td>
+              <td>
+                <div style="display:flex;gap:0.3rem;flex-wrap:wrap;">
+                  <button class="btn btn-secondary btn-sm" onclick="openAttModal(${w.id},'${w.name}')">غياب</button>
+                  <button class="btn btn-sm" style="background:var(--success);color:#fff;" onclick="openBonusModal(${w.id},'${w.name}')">إكرامية</button>
+                  <button class="btn btn-accent btn-sm" onclick="showDetail(${w.id},'${w.name}')">تفاصيل</button>
+                  <button class="btn btn-danger btn-sm" onclick="deleteWorker(${w.id},'${w.name}')">🗑</button>
+                </div>
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+async function addWorker() {
+  const name = document.getElementById('add-name').value.trim();
+  if (!name) { PW.showToast('الاسم مطلوب', 'error'); return; }
+  const res = await fetch('/workers/api/add', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      name, phone: document.getElementById('add-phone').value,
+      salary: document.getElementById('add-salary').value,
+      notes: document.getElementById('add-notes').value
+    })
+  });
+  const data = await res.json();
+  if (data.success) { PW.closeModal('modal-add-worker'); PW.showToast('تم إضافة العامل'); loadWorkers(); }
+  else PW.showToast(data.error, 'error');
+}
+
+async function deleteWorker(id, name) {
+  if (!confirm(`حذف ${name} نهائياً؟`)) return;
+  const res = await fetch(`/workers/api/${id}/delete`, { method: 'DELETE' });
+  const data = await res.json();
+  if (data.success) { PW.showToast('تم الحذف'); loadWorkers(); }
+}
+
+function openAttModal(id, name) {
+  document.getElementById('att-worker-id').value = id;
+  document.getElementById('att-title').textContent = `تسجيل غياب — ${name}`;
+  document.getElementById('att-date').value = new Date().toISOString().slice(0,10);
+  PW.openModal('modal-attendance');
+}
+
+async function saveAttendance() {
+  const res = await fetch('/workers/api/attendance', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      worker_id: document.getElementById('att-worker-id').value,
+      date: document.getElementById('att-date').value,
+      status: document.getElementById('att-status').value,
+      note: document.getElementById('att-note').value
+    })
+  });
+  const data = await res.json();
+  if (data.success) { PW.closeModal('modal-attendance'); PW.showToast('تم تسجيل الغياب'); loadWorkers(); }
+  else PW.showToast(data.error, 'error');
+}
+
+function openBonusModal(id, name) {
+  document.getElementById('bonus-worker-id').value = id;
+  PW.openModal('modal-bonus');
+}
+
+async function saveBonus() {
+  const amount = parseFloat(document.getElementById('bonus-amount').value);
+  if (!amount || amount <= 0) { PW.showToast('المبلغ مطلوب', 'error'); return; }
+  const res = await fetch('/workers/api/bonus', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      worker_id: document.getElementById('bonus-worker-id').value,
+      amount, source: document.getElementById('bonus-source').value,
+      note: document.getElementById('bonus-note').value
+    })
+  });
+  const data = await res.json();
+  if (data.success) { PW.closeModal('modal-bonus'); PW.showToast('تم إضافة الإكرامية'); loadWorkers(); }
+  else PW.showToast(data.error, 'error');
+}
+
+async function showDetail(id, name) {
+  const month = monthPicker.value;
+  const res = await fetch(`/workers/api/${id}/detail?month=${month}`);
+  const data = await res.json();
+  document.getElementById('detail-name').textContent = `تفاصيل: ${name}`;
+  const panel = document.getElementById('detail-content');
+  panel.innerHTML = `
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1rem;">
+      <div><div style="font-size:0.8rem;color:var(--text3)">أيام الحضور</div><div style="font-size:1.5rem;font-weight:900;color:var(--success)">${data.days_present}</div></div>
+      <div><div style="font-size:0.8rem;color:var(--text3)">غيابات</div><div style="font-size:1.5rem;font-weight:900;color:var(--danger)">${data.days_absent}</div></div>
+      <div><div style="font-size:0.8rem;color:var(--text3)">إجمالي الإكراميات</div><div style="font-size:1.5rem;font-weight:900;color:var(--gold)">${data.total_bonus.toFixed(1)} ر.س</div></div>
+      <div><div style="font-size:0.8rem;color:var(--text3)">سيارات خدمها</div><div style="font-size:1.5rem;font-weight:900;color:var(--accent)">${data.cars.length}</div></div>
+    </div>
+    ${data.absences.length ? `<div style="font-size:0.85rem; color:var(--text2); margin-bottom:0.5rem">سجل الغيابات:</div>
+    ${data.absences.map(a=>`<div style="background:var(--bg3);padding:0.4rem 0.8rem;border-radius:6px;margin-bottom:0.3rem;font-size:0.82rem;display:flex;justify-content:space-between;">
+      <span>${a.date}</span><span class="badge ${a.status==='absent'?'badge-danger':'badge-warning'}">${a.status==='absent'?'غائب':'نصف يوم'}</span>${a.note?`<span style="color:var(--text3)">${a.note}</span>`:''}
+      <button onclick="deleteAtt(${id},'${a.date}')" style="background:none;border:none;cursor:pointer;color:var(--danger)">✕</button>
+    </div>`).join('')}` : ''}`;
+  document.getElementById('worker-detail').style.display = 'block';
+  document.getElementById('worker-detail').scrollIntoView({ behavior: 'smooth' });
+}
+
+async function deleteAtt(workerId, date) {
+  if (!confirm('حذف هذا الغياب؟')) return;
+  await fetch('/workers/api/attendance/delete', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({worker_id: workerId, date}) });
+  loadWorkers();
+  document.getElementById('worker-detail').style.display = 'none';
+}
+
+function closeDetail() { document.getElementById('worker-detail').style.display = 'none'; }
+
+loadWorkers();
+</script>
+</body>
+</html>

@@ -1,0 +1,528 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="{{ site_settings.theme or 'dark' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة المالية — Prime Wash VIP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+{% from 'macros.html' import admin_sidebar %}
+<div class="admin-layout">
+  {{ admin_sidebar('finance') }}
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div style="display:flex; align-items:center; gap:0.8rem;">
+        <button class="sidebar-toggle" id="sidebar-toggle">☰</button>
+        <h1>💰 <span>لوحة المالية</span></h1>
+      </div>
+      <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+        <select id="period-select" class="form-control" style="width:auto">
+          <option value="daily">يومي</option>
+          <option value="monthly" selected>شهري</option>
+          <option value="yearly">سنوي</option>
+        </select>
+        <input type="month" id="month-picker" class="form-control" style="width:auto">
+        <button class="btn btn-gold btn-sm" onclick="loadSummary()">تحديث 🔄</button>
+      </div>
+    </div>
+
+    <!-- ACTION BUTTONS -->
+    <div style="display:flex; gap:0.7rem; flex-wrap:wrap; margin-bottom:1.5rem;">
+      <button class="btn btn-gold" data-modal="modal-daily-revenue">💵 إضافة إيراد يومي</button>
+      <button class="btn btn-accent" data-modal="modal-new-invoice">+ فاتورة خدمة</button>
+      <button class="btn btn-secondary" data-modal="modal-new-expense">💸 إضافة مصروف</button>
+      <button class="btn btn-secondary" data-modal="modal-creditor">🏪 إضافة دائن</button>
+    </div>
+
+    <!-- SUMMARY CARDS -->
+    <div id="summary-cards" class="finance-grid">
+      <div class="finance-card"><div class="finance-label">إجمالي الإيرادات</div><div class="finance-value" style="color:var(--success)">—</div></div>
+      <div class="finance-card"><div class="finance-label">إيرادات الفواتير</div><div class="finance-value" style="color:var(--accent)">—</div></div>
+      <div class="finance-card"><div class="finance-label">إيرادات يومية</div><div class="finance-value" style="color:var(--gold)">—</div></div>
+      <div class="finance-card"><div class="finance-label">إجمالي المصروفات</div><div class="finance-value" style="color:var(--danger)">—</div></div>
+      <div class="finance-card"><div class="finance-label">صافي الربح</div><div class="finance-value" style="color:var(--gold)">—</div></div>
+    </div>
+
+    <!-- DAILY REVENUE BREAKDOWN -->
+    <div class="card" id="daily-rev-summary" style="margin-bottom:1.5rem; display:none">
+      <div class="card-header"><h3 style="font-size:1rem">💵 تفاصيل الإيرادات اليومية</h3></div>
+      <div style="display:flex; gap:1rem; flex-wrap:wrap;" id="daily-rev-detail"></div>
+    </div>
+
+    <!-- CHARTS -->
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-bottom:1.5rem;">
+      <div class="card">
+        <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="font-size:1rem">📊 إيرادات ومصروفات شهرية</h3>
+          <select id="chart-year" class="form-control" style="width:auto">
+            {% for y in range(today.year - 1, today.year + 1) %}
+            <option value="{{ y }}" {{ 'selected' if y == today.year }}>{{ y }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <canvas id="monthly-chart" height="200"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3 style="font-size:1rem">💸 توزيع المصروفات</h3></div>
+        <canvas id="expense-chart" height="200"></canvas>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="card">
+      <div style="display:flex; gap:0.5rem; border-bottom:1px solid var(--border2); margin-bottom:1rem; padding-bottom:0.5rem; flex-wrap:wrap;">
+        <button class="filter-btn active" id="tab-inv-btn" onclick="switchTab('invoices')">📋 فواتير الخدمات</button>
+        <button class="filter-btn" id="tab-daily-btn" onclick="switchTab('daily')">💵 إيرادات يومية</button>
+        <button class="filter-btn" id="tab-exp-btn" onclick="switchTab('expenses')">💸 المصروفات</button>
+        <button class="filter-btn" id="tab-cred-btn" onclick="switchTab('creditors')">🏪 الدائنون</button>
+      </div>
+
+      <div id="tab-invoices"><div class="spinner"></div></div>
+      <div id="tab-daily" style="display:none"><div class="spinner"></div></div>
+      <div id="tab-expenses" style="display:none"><div class="spinner"></div></div>
+      <div id="tab-creditors" style="display:none"><div class="spinner"></div></div>
+    </div>
+  </main>
+</div>
+
+<!-- DAILY REVENUE MODAL -->
+<div class="modal-overlay" id="modal-daily-revenue">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">💵 إضافة إيراد يومي</span>
+      <button class="modal-close" data-close-modal="modal-daily-revenue">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">طريقة الدفع *</label>
+        <select id="dr-method" class="form-control">
+          <option value="cash">💵 نقدي</option>
+          <option value="network">💳 شبكة (مدى/فيزا)</option>
+          <option value="transfer">📲 تحويل بنكي</option>
+          <option value="other">أخرى</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">المبلغ (ر.س) *</label>
+        <input type="number" id="dr-amount" class="form-control" step="0.01" min="0.01" placeholder="0.00">
+      </div>
+      <div class="form-group">
+        <label class="form-label">وصف / ملاحظة</label>
+        <input type="text" id="dr-desc" class="form-control" placeholder="مثال: إيراد يوم السبت...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">التاريخ</label>
+        <input type="date" id="dr-date" class="form-control">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-close-modal="modal-daily-revenue">إلغاء</button>
+      <button class="btn btn-gold" onclick="createDailyRevenue()">إضافة الإيراد 💵</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEW INVOICE MODAL -->
+<div class="modal-overlay" id="modal-new-invoice">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">+ فاتورة خدمة جديدة</span>
+      <button class="modal-close" data-close-modal="modal-new-invoice">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">الخدمة</label>
+        <select id="inv-service" class="form-control" onchange="fillServicePrice()">
+          <option value="">-- اختر خدمة --</option>
+        </select>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.8rem;">
+        <div class="form-group"><label class="form-label">السعر الأصلي *</label><input type="number" id="inv-price" class="form-control" step="0.01" min="0"></div>
+        <div class="form-group"><label class="form-label">الخصم (ر.س)</label><input type="number" id="inv-discount" class="form-control" step="0.01" min="0" value="0"></div>
+        <div class="form-group"><label class="form-label">خدمات إضافية</label><input type="number" id="inv-extra" class="form-control" step="0.01" min="0" value="0"></div>
+        <div class="form-group"><label class="form-label">التاريخ</label><input type="date" id="inv-date" class="form-control"></div>
+        <div class="form-group"><label class="form-label">اسم العميل</label><input type="text" id="inv-cname" class="form-control"></div>
+        <div class="form-group"><label class="form-label">رقم الجوال</label><input type="text" id="inv-cphone" class="form-control" dir="ltr" style="text-align:right"></div>
+        <div class="form-group"><label class="form-label">رقم اللوحة</label><input type="text" id="inv-plate" class="form-control" dir="ltr" style="text-align:right"></div>
+      </div>
+      <div class="form-group"><label class="form-label">ملاحظات</label><textarea id="inv-notes" class="form-control" rows="2"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-close-modal="modal-new-invoice">إلغاء</button>
+      <button class="btn btn-gold" onclick="createInvoice()">إنشاء الفاتورة 🧾</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEW EXPENSE MODAL -->
+<div class="modal-overlay" id="modal-new-expense">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">💸 إضافة مصروف</span>
+      <button class="modal-close" data-close-modal="modal-new-expense">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">الفئة *</label>
+        <select id="exp-category" class="form-control">
+          <option value="rent">إيجار</option>
+          <option value="cleaning_supplies">مواد تنظيف</option>
+          <option value="utilities">كهرباء / ماء</option>
+          <option value="salaries">رواتب العمال</option>
+          <option value="tips">الإكراميات</option>
+          <option value="other">مصروفات أخرى</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">الوصف</label><input type="text" id="exp-desc" class="form-control"></div>
+      <div class="form-group"><label class="form-label">المبلغ (ر.س) *</label><input type="number" id="exp-amount" class="form-control" step="0.01" min="0.01"></div>
+      <div class="form-group"><label class="form-label">التاريخ</label><input type="date" id="exp-date" class="form-control"></div>
+      <div class="form-group"><label class="form-label">ملاحظات</label><textarea id="exp-notes" class="form-control" rows="2"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-close-modal="modal-new-expense">إلغاء</button>
+      <button class="btn btn-gold" onclick="createExpense()">إضافة 💸</button>
+    </div>
+  </div>
+</div>
+
+<!-- CREDITOR MODAL -->
+<div class="modal-overlay" id="modal-creditor">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🏪 إضافة دائن</span>
+      <button class="modal-close" data-close-modal="modal-creditor">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">اسم الدائن / المحل *</label>
+        <input type="text" id="cred-name" class="form-control" placeholder="مثال: محل جونسون، شركة المواد...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">الوصف / البضاعة</label>
+        <input type="text" id="cred-desc" class="form-control" placeholder="مثال: مواد تنظيف شهر يونيو">
+      </div>
+      <div class="form-group">
+        <label class="form-label">المبلغ المستحق (ر.س) *</label>
+        <input type="number" id="cred-amount" class="form-control" step="0.01" min="0.01" placeholder="0.00">
+      </div>
+      <div class="form-group">
+        <label class="form-label">التاريخ</label>
+        <input type="date" id="cred-date" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label">ملاحظات</label>
+        <textarea id="cred-notes" class="form-control" rows="2" placeholder="تفاصيل إضافية..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-close-modal="modal-creditor">إلغاء</button>
+      <button class="btn btn-gold" onclick="createCreditor()">إضافة الدائن 🏪</button>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+const today = new Date();
+const monthPicker = document.getElementById('month-picker');
+monthPicker.value = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`;
+document.getElementById('inv-date').value = today.toISOString().slice(0,10);
+document.getElementById('exp-date').value = today.toISOString().slice(0,10);
+document.getElementById('dr-date').value = today.toISOString().slice(0,10);
+document.getElementById('cred-date').value = today.toISOString().slice(0,10);
+
+let monthlyChart, expenseChart;
+let activeTab = 'invoices';
+
+async function loadSummary() {
+  const period = document.getElementById('period-select').value;
+  const [year, month] = monthPicker.value.split('-').map(Number);
+  const res = await fetch(`/finance/api/summary?period=${period}&year=${year}&month=${month}&day=${today.getDate()}`);
+  const data = await res.json();
+  const cards = document.getElementById('summary-cards');
+  const rev = parseFloat(data.revenue.total).toLocaleString('ar-SA', {minimumFractionDigits:2, maximumFractionDigits:2});
+  const inv = parseFloat(data.revenue.invoice_revenue||0).toLocaleString('ar-SA', {minimumFractionDigits:2, maximumFractionDigits:2});
+  const daily = parseFloat(data.revenue.daily_total||0).toLocaleString('ar-SA', {minimumFractionDigits:2, maximumFractionDigits:2});
+  const exp = parseFloat(data.expenses.total).toLocaleString('ar-SA', {minimumFractionDigits:2, maximumFractionDigits:2});
+  const net = parseFloat(data.net_profit);
+  cards.innerHTML = `
+    <div class="finance-card"><div class="finance-label">إجمالي الإيرادات</div><div class="finance-value" style="color:var(--success)">${rev} ر.س</div></div>
+    <div class="finance-card"><div class="finance-label">إيرادات الفواتير</div><div class="finance-value" style="color:var(--accent)">${inv} ر.س</div></div>
+    <div class="finance-card"><div class="finance-label">إيرادات يومية</div><div class="finance-value" style="color:var(--gold)">${daily} ر.س</div></div>
+    <div class="finance-card"><div class="finance-label">إجمالي المصروفات</div><div class="finance-value" style="color:var(--danger)">${exp} ر.س</div></div>
+    <div class="finance-card"><div class="finance-label">صافي الربح</div><div class="finance-value" style="color:${net>=0?'var(--gold)':'var(--danger)'}">${parseFloat(data.net_profit).toLocaleString('ar-SA', {minimumFractionDigits:2})} ر.س</div></div>`;
+
+  // Daily breakdown
+  if (data.revenue.daily_total > 0) {
+    const el = document.getElementById('daily-rev-detail');
+    el.innerHTML = `
+      <div style="background:var(--bg3);border-radius:8px;padding:0.8rem 1.2rem;text-align:center;">
+        <div style="font-size:0.8rem;color:var(--text3)">💵 نقدي</div>
+        <div style="font-size:1.4rem;font-weight:800;color:var(--gold)">${parseFloat(data.revenue.daily_cash||0).toFixed(2)} ر.س</div>
+      </div>
+      <div style="background:var(--bg3);border-radius:8px;padding:0.8rem 1.2rem;text-align:center;">
+        <div style="font-size:0.8rem;color:var(--text3)">💳 شبكة</div>
+        <div style="font-size:1.4rem;font-weight:800;color:var(--accent)">${parseFloat(data.revenue.daily_network||0).toFixed(2)} ر.س</div>
+      </div>
+      <div style="background:var(--bg3);border-radius:8px;padding:0.8rem 1.2rem;text-align:center;">
+        <div style="font-size:0.8rem;color:var(--text3)">أخرى</div>
+        <div style="font-size:1.4rem;font-weight:800;color:var(--text2)">${parseFloat(data.revenue.daily_other||0).toFixed(2)} ر.س</div>
+      </div>`;
+    document.getElementById('daily-rev-summary').style.display = '';
+  }
+
+  renderExpenseChart(data.expenses.detail);
+}
+
+async function loadMonthlyChart() {
+  const year = document.getElementById('chart-year').value;
+  const res = await fetch(`/finance/api/chart/monthly?year=${year}`);
+  const data = await res.json();
+  if (monthlyChart) monthlyChart.destroy();
+  monthlyChart = new Chart(document.getElementById('monthly-chart'), {
+    type: 'bar',
+    data: {
+      labels: data.months.map(m=>m.label),
+      datasets: [
+        { label: 'إيرادات', data: data.months.map(m=>m.revenue), backgroundColor:'rgba(46,204,113,0.3)', borderColor:'rgba(46,204,113,0.8)', borderWidth:2, borderRadius:4 },
+        { label: 'مصروفات', data: data.months.map(m=>m.expenses), backgroundColor:'rgba(231,76,60,0.3)', borderColor:'rgba(231,76,60,0.8)', borderWidth:2, borderRadius:4 }
+      ]
+    },
+    options: { responsive:true, scales:{x:{ticks:{color:'#888',font:{family:'Tajawal',size:10}},grid:{color:'rgba(255,255,255,0.05)'}},y:{ticks:{color:'#888'},grid:{color:'rgba(255,255,255,0.05)'},beginAtZero:true}},plugins:{legend:{labels:{color:'#aaa',font:{family:'Tajawal'}}}}}
+  });
+}
+
+function renderExpenseChart(detail) {
+  const filtered = detail.filter(d=>d.amount>0);
+  if (expenseChart) expenseChart.destroy();
+  if (!filtered.length) return;
+  expenseChart = new Chart(document.getElementById('expense-chart'), {
+    type: 'doughnut',
+    data: { labels: filtered.map(d=>d.label), datasets:[{data:filtered.map(d=>d.amount),backgroundColor:['#1A9BD7','#4CAFC9','#2ECC71','#E74C3C','#F39C12','#9B59B6'],borderWidth:0}] },
+    options: { responsive:true, plugins:{legend:{position:'right',labels:{color:'#aaa',font:{family:'Tajawal',size:11}}}} }
+  });
+}
+
+async function loadInvoices() {
+  const res = await fetch('/finance/api/invoices?per_page=30');
+  const data = await res.json();
+  const el = document.getElementById('tab-invoices');
+  if (!data.items.length) { el.innerHTML='<div class="empty-state"><div class="empty-state-icon">🧾</div><p>لا توجد فواتير</p></div>'; return; }
+  el.innerHTML=`<div class="table-wrap"><table>
+    <thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>الخدمة</th><th>العميل</th><th>المبلغ</th><th></th></tr></thead>
+    <tbody>${data.items.map(i=>`<tr>
+      <td style="font-family:monospace;font-size:0.82rem;color:var(--gold)">${i.invoice_number}</td>
+      <td style="font-size:0.82rem">${i.date}</td>
+      <td>${i.service_name||'—'}</td>
+      <td>${i.customer_name||'—'}</td>
+      <td style="font-weight:700;color:var(--gold)">${i.final_price} ر.س</td>
+      <td><a href="/finance/invoices/${i.id}/print" target="_blank" class="btn btn-secondary btn-sm">🖨️</a></td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+async function loadDailyRevenues() {
+  const res = await fetch('/finance/api/daily-revenues?per_page=40');
+  const data = await res.json();
+  const el = document.getElementById('tab-daily');
+  if (!data.items.length) { el.innerHTML='<div class="empty-state"><div class="empty-state-icon">💵</div><p>لا توجد إيرادات يومية بعد</p></div>'; return; }
+  const methodColors = {cash:'var(--gold)', network:'var(--accent)', transfer:'var(--success)', other:'var(--text2)'};
+  el.innerHTML=`<div class="table-wrap"><table>
+    <thead><tr><th>التاريخ</th><th>طريقة الدفع</th><th>الوصف</th><th>المبلغ</th><th></th></tr></thead>
+    <tbody>${data.items.map(r=>`<tr>
+      <td style="font-size:0.82rem">${r.date}</td>
+      <td><span class="badge" style="background:rgba(26,155,215,0.1);color:${methodColors[r.payment_method]||'var(--text2)'}">${r.payment_label}</span></td>
+      <td style="font-size:0.85rem">${r.description||'—'}</td>
+      <td style="font-weight:700;color:var(--gold)">${parseFloat(r.amount).toFixed(2)} ر.س</td>
+      <td><button onclick="deleteDailyRevenue(${r.id})" class="btn btn-danger btn-sm">🗑</button></td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+async function loadExpenses() {
+  const res = await fetch('/finance/api/expenses?per_page=30');
+  const data = await res.json();
+  const el = document.getElementById('tab-expenses');
+  if (!data.items.length) { el.innerHTML='<div class="empty-state"><div class="empty-state-icon">💸</div><p>لا توجد مصروفات</p></div>'; return; }
+  el.innerHTML=`<div class="table-wrap"><table>
+    <thead><tr><th>التاريخ</th><th>الفئة</th><th>الوصف</th><th>المبلغ</th><th></th></tr></thead>
+    <tbody>${data.items.map(e=>`<tr>
+      <td style="font-size:0.82rem">${e.date}</td>
+      <td><span class="badge badge-warning">${e.category_label}</span></td>
+      <td>${e.description||'—'}</td>
+      <td style="font-weight:700;color:var(--danger)">${e.amount} ر.س</td>
+      <td><button onclick="deleteExpense(${e.id})" class="btn btn-danger btn-sm">🗑</button></td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+async function loadCreditors() {
+  const res = await fetch('/finance/api/creditors');
+  const data = await res.json();
+  const el = document.getElementById('tab-creditors');
+  if (!data.items.length) { el.innerHTML='<div class="empty-state"><div class="empty-state-icon">🏪</div><p>لا يوجد دائنون</p></div>'; return; }
+  const total = data.items.filter(c=>c.status==='pending').reduce((s,c)=>s+c.amount,0);
+  el.innerHTML=`
+    <div style="background:rgba(231,76,60,0.1);border:1px solid rgba(231,76,60,0.3);border-radius:8px;padding:0.8rem 1.2rem;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-weight:700">💳 إجمالي الديون المعلقة</span>
+      <span style="font-size:1.4rem;font-weight:900;color:var(--danger)">${total.toFixed(2)} ر.س</span>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>الدائن</th><th>التاريخ</th><th>الوصف</th><th>المبلغ</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+      <tbody>${data.items.map(c=>`<tr>
+        <td style="font-weight:700">${c.name}</td>
+        <td style="font-size:0.82rem">${c.date}</td>
+        <td style="font-size:0.85rem">${c.description||'—'}</td>
+        <td style="font-weight:700;color:${c.status==='paid'?'var(--success)':'var(--danger)'}">
+          ${parseFloat(c.amount).toFixed(2)} ر.س
+        </td>
+        <td>
+          ${c.status==='paid'
+            ? '<span class="badge badge-success">✅ مدفوع</span>'
+            : '<span class="badge badge-danger">⏳ معلق</span>'}
+        </td>
+        <td style="display:flex;gap:0.3rem;">
+          ${c.status==='pending'?`<button onclick="markCreditorPaid(${c.id})" class="btn btn-sm" style="background:var(--success);color:#fff">✅ سدّد</button>`:''}
+          <button onclick="deleteCreditor(${c.id})" class="btn btn-danger btn-sm">🗑</button>
+        </td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+}
+
+// ===== CRUD =====
+async function createDailyRevenue() {
+  const amount = parseFloat(document.getElementById('dr-amount').value);
+  if (!amount||amount<=0) { PW.showToast('المبلغ مطلوب','error'); return; }
+  const res = await fetch('/finance/api/daily-revenues', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      amount, payment_method: document.getElementById('dr-method').value,
+      description: document.getElementById('dr-desc').value,
+      date: document.getElementById('dr-date').value,
+    })
+  });
+  const data = await res.json();
+  if (data.success) { PW.closeModal('modal-daily-revenue'); PW.showToast('تم إضافة الإيراد 💵'); loadDailyRevenues(); loadSummary(); document.getElementById('dr-amount').value=''; document.getElementById('dr-desc').value=''; }
+  else PW.showToast(data.error||'خطأ','error');
+}
+
+async function deleteDailyRevenue(id) {
+  if (!confirm('حذف هذا الإيراد؟')) return;
+  await fetch(`/finance/api/daily-revenues/${id}`, {method:'DELETE'});
+  loadDailyRevenues(); loadSummary();
+}
+
+async function createInvoice() {
+  const price = parseFloat(document.getElementById('inv-price').value);
+  if (!price||price<=0) { PW.showToast('السعر مطلوب','error'); return; }
+  const sel = document.getElementById('inv-service');
+  const opt = sel.options[sel.selectedIndex];
+  const res = await fetch('/finance/api/invoices', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      service_id: sel.value||null,
+      service_name: opt?.text?.split('—')[0]?.trim()||'',
+      original_price: price,
+      discount: parseFloat(document.getElementById('inv-discount').value)||0,
+      extra_services_amount: parseFloat(document.getElementById('inv-extra').value)||0,
+      customer_name: document.getElementById('inv-cname').value,
+      customer_phone: document.getElementById('inv-cphone').value,
+      car_plate: document.getElementById('inv-plate').value,
+      date: document.getElementById('inv-date').value,
+      notes: document.getElementById('inv-notes').value
+    })
+  });
+  const data = await res.json();
+  if (data.success) { PW.closeModal('modal-new-invoice'); PW.showToast('تم إنشاء الفاتورة 🧾'); loadInvoices(); loadSummary(); }
+  else PW.showToast(data.error,'error');
+}
+
+async function createExpense() {
+  const amount = parseFloat(document.getElementById('exp-amount').value);
+  if (!amount||amount<=0) { PW.showToast('المبلغ مطلوب','error'); return; }
+  const res = await fetch('/finance/api/expenses', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      category: document.getElementById('exp-category').value,
+      description: document.getElementById('exp-desc').value,
+      amount, date: document.getElementById('exp-date').value,
+      notes: document.getElementById('exp-notes').value
+    })
+  });
+  const data = await res.json();
+  if (data.success) { PW.closeModal('modal-new-expense'); PW.showToast('تم إضافة المصروف'); loadExpenses(); loadSummary(); }
+  else PW.showToast(data.error,'error');
+}
+
+async function deleteExpense(id) {
+  if (!confirm('حذف هذا المصروف؟')) return;
+  await fetch(`/finance/api/expenses/${id}`, {method:'DELETE'});
+  loadExpenses(); loadSummary();
+}
+
+async function createCreditor() {
+  const name = document.getElementById('cred-name').value.trim();
+  const amount = parseFloat(document.getElementById('cred-amount').value);
+  if (!name) { PW.showToast('اسم الدائن مطلوب','error'); return; }
+  if (!amount||amount<=0) { PW.showToast('المبلغ مطلوب','error'); return; }
+  const res = await fetch('/finance/api/creditors', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      name, description: document.getElementById('cred-desc').value,
+      amount, date: document.getElementById('cred-date').value,
+      notes: document.getElementById('cred-notes').value
+    })
+  });
+  const data = await res.json();
+  if (data.success) { PW.closeModal('modal-creditor'); PW.showToast('تم إضافة الدائن 🏪'); loadCreditors(); document.getElementById('cred-name').value=''; document.getElementById('cred-amount').value=''; }
+  else PW.showToast(data.error,'error');
+}
+
+async function markCreditorPaid(id) {
+  if (!confirm('تأكيد سداد هذا الدين؟')) return;
+  await fetch(`/finance/api/creditors/${id}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status:'paid'}) });
+  PW.showToast('تم تسجيل السداد ✅'); loadCreditors();
+}
+
+async function deleteCreditor(id) {
+  if (!confirm('حذف هذا الدائن؟')) return;
+  await fetch(`/finance/api/creditors/${id}`, {method:'DELETE'});
+  loadCreditors();
+}
+
+async function fillServicePrice() {
+  const sel = document.getElementById('inv-service');
+  const opt = sel.options[sel.selectedIndex];
+  if (opt&&opt.dataset.price) document.getElementById('inv-price').value = opt.dataset.price;
+}
+
+function switchTab(tab) {
+  ['invoices','daily','expenses','creditors'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t===tab ? '' : 'none';
+    document.getElementById('tab-'+t+'-btn').classList.toggle('active', t===tab);
+  });
+  activeTab = tab;
+}
+
+async function loadServices() {
+  const res = await fetch('/finance/api/services');
+  const services = await res.json();
+  const sel = document.getElementById('inv-service');
+  services.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value=s.id; opt.textContent=`${s.icon} ${s.name} — ${s.price} ر.س`; opt.dataset.price=s.price;
+    sel.appendChild(opt);
+  });
+}
+
+document.getElementById('chart-year').addEventListener('change', loadMonthlyChart);
+
+loadServices(); loadSummary(); loadMonthlyChart(); loadInvoices(); loadDailyRevenues(); loadExpenses(); loadCreditors();
+</script>
+</body>
+</html>
